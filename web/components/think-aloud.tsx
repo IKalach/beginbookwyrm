@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { token } from "@/lib/api";
 
 type RecState = "idle" | "recording" | "transcribing";
-const SILENCE_RMS = 0.008; // quieter than this for the whole clip counts as no speech (quiet laptop mics speak at about 0.02)
+const SILENCE_RMS = 0.002; // quieter than this for the whole clip counts as no speech; laptop mic arrays with noise suppression can speak below 0.008
 
 function pickMime(): string {
   if (typeof MediaRecorder === "undefined") return "";
@@ -33,6 +33,7 @@ export function useDictation(sid: string, maxSeconds: number, onText: (field: "a
   const [state, setState] = useState<RecState>("idle");
   const [field, setField] = useState<"answer" | "thinking" | null>(null);
   const [elapsed, setElapsed] = useState(0);
+  const [level, setLevel] = useState(-1); // live loudness while recording, 0 to 1; -1 when it can't be measured
   const rec = useRef<MediaRecorder | null>(null);
   const chunks = useRef<Blob[]>([]);
   const startedAt = useRef(0);
@@ -80,16 +81,22 @@ export function useDictation(sid: string, maxSeconds: number, onText: (field: "a
         const timer = window.setInterval(() => {
           an.getFloatTimeDomainData(buf);
           let sum = 0; for (const v of buf) sum += v * v;
-          peak.current = Math.max(peak.current, Math.sqrt(sum / buf.length));
+          const rms = Math.sqrt(sum / buf.length);
+          peak.current = Math.max(peak.current, rms);
+          setLevel(rms);
         }, 100);
         meter.current = { ctx, timer };
-      } catch { peak.current = -1; }  // no meter available: let the server decide
+      } catch { peak.current = -1; setLevel(-1); }  // no meter available: let the server decide
       r.onstop = () => {
         stream.getTracks().forEach((t) => t.stop());
         if (meter.current) { clearInterval(meter.current.timer); meter.current.ctx.close().catch(() => {}); meter.current = null; }
+        setLevel(-1);
         if (peak.current >= 0 && peak.current < SILENCE_RMS) {
           setState("idle"); setField(null); setElapsed(0);
-          onError("We didn't hear anything. Check that the right microphone is on, then try again, or type instead.");
+          const name = stream.getAudioTracks()[0]?.label;
+          onError(name
+            ? `We didn't hear anything from "${name}". If that isn't your microphone, pick another one with the camera or microphone icon in the address bar, then reload the page.`
+            : "We didn't hear anything. Check that the right microphone is on, then try again, or type instead.");
           return;
         }
         const blob = new Blob(chunks.current, { type: (r.mimeType || mime || "audio/webm").split(";")[0] });
@@ -115,10 +122,10 @@ export function useDictation(sid: string, maxSeconds: number, onText: (field: "a
   }, [state, maxSeconds, stop]);
 
   useEffect(() => () => { if (rec.current?.state === "recording") rec.current.stop(); }, []);
-  return { state, field, elapsed, start, stop };
+  return { state, field, elapsed, level, start, stop };
 }
 
-export function MicButton({ active, busy, disabled, onStart, onStop, label, elapsed }: { active: boolean; busy: boolean; disabled?: boolean; onStart: () => void; onStop: () => void; label: string; elapsed: number }) {
+export function MicButton({ active, busy, disabled, onStart, onStop, label, elapsed, level = -1 }: { active: boolean; busy: boolean; disabled?: boolean; onStart: () => void; onStop: () => void; label: string; elapsed: number; level?: number }) {
   const mm = `${Math.floor(elapsed / 60)}:${String(elapsed % 60).padStart(2, "0")}`;
   return (
     <button type="button" className={`mic-btn ${active ? "on" : ""}`} aria-pressed={active} disabled={disabled || busy}
@@ -126,6 +133,10 @@ export function MicButton({ active, busy, disabled, onStart, onStop, label, elap
       onClick={active ? onStop : onStart}>
       {busy ? <Loader2 className="spin" /> : active ? <Square /> : <Mic />}
       {active && <span className="tnum">{mm}</span>}
+      {active && level >= 0 && (
+        // three bars that rise with the voice, so a student can see the microphone is hearing them
+        <span className="mic-level" aria-hidden>{[0.01, 0.03, 0.07].map((t) => <i key={t} className={level >= t ? "on" : ""} />)}</span>
+      )}
     </button>
   );
 }

@@ -126,12 +126,13 @@ def test_silent_clips_never_reach_the_model(api, settings, monkeypatch):
     send = lambda audio, mime, **extra: api.call("POST", f"/reviews/session/{sid}/transcribe", s, data={"field": "thinking", **extra},  # noqa: E731
                                                  files={"audio": ("clip", audio, mime)}).json()
     assert send(_wav(0), "audio/wav") == {"text": "", "field": "thinking", "silent": True}
-    assert send(_wav(200), "audio/wav")["text"] == ""            # room hiss, well under the threshold
-    assert send(b"\x1aE\xdf\xa3opus", "audio/webm", level="0.004")["text"] == ""  # the browser measured silence
+    assert send(_wav(30), "audio/wav")["text"] == ""             # a mic that only carries silence, e.g. a virtual one
+    assert send(b"\x1aE\xdf\xa3opus", "audio/webm", level="0.001")["text"] == ""  # the browser measured silence
     assert calls == []
     assert send(_wav(9000), "audio/wav")["text"].startswith("Okay")  # speech-level audio goes through
     assert send(b"\x1aE\xdf\xa3opus", "audio/webm", level="0.2")["text"].startswith("Okay")
-    assert calls == ["audio/wav", "audio/webm"]
+    assert send(b"\x1aE\xdf\xa3opus", "audio/webm", level="0.005")["text"].startswith("Okay")  # a quiet laptop mic array still counts
+    assert calls == ["audio/wav", "audio/webm", "audio/webm"]
 
 
 # ---- the AI model is busy (Gemini 503 / 504): students can still start, and the lighter model is tried once

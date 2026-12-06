@@ -227,7 +227,7 @@ export default function ReviewSession() {
                       onChange={(e) => { used.current.typed = true; setThinking(e.target.value); e.target.style.height = "auto"; e.target.style.height = `${e.target.scrollHeight}px`; }} />
                     {mic && (
                       <MicButton label="Say your thinking out loud" active={dict.state === "recording" && dict.field === "thinking"} busy={dict.state === "transcribing" && dict.field === "thinking"}
-                        disabled={sending || (dict.state !== "idle" && dict.field !== "thinking")} elapsed={dict.elapsed} onStart={() => dict.start("thinking")} onStop={dict.stop} />
+                        disabled={sending || (dict.state !== "idle" && dict.field !== "thinking")} elapsed={dict.elapsed} level={dict.level} onStart={() => dict.start("thinking")} onStop={dict.stop} />
                     )}
                   </div>
                 )}
@@ -239,7 +239,7 @@ export default function ReviewSession() {
                   onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }} />
                 {mic && (
                   <MicButton label="Say your answer" active={dict.state === "recording" && dict.field === "answer"} busy={dict.state === "transcribing" && dict.field === "answer"}
-                    disabled={sending || (dict.state !== "idle" && dict.field !== "answer")} elapsed={dict.elapsed} onStart={() => dict.start("answer")} onStop={dict.stop} />
+                    disabled={sending || (dict.state !== "idle" && dict.field !== "answer")} elapsed={dict.elapsed} level={dict.level} onStart={() => dict.start("answer")} onStop={dict.stop} />
                 )}
                 <Button variant="primary" icon={ArrowUp} aria-label="Send answer" onClick={() => send()} disabled={!text.trim() || sending || dict.state !== "idle"} style={{ width: 44, height: 44, padding: 0, borderRadius: 14 }} />
               </div>

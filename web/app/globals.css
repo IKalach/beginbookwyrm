@@ -427,6 +427,10 @@ a.card:hover, button.card:hover { transform: translateY(-3px); border-color: #f3
 .mic-btn:hover:not(:disabled) { color: var(--accent); border-color: var(--accent); }
 .mic-btn.on { background: var(--accent-soft); color: var(--accent-dark); border-color: var(--accent); }
 .mic-btn:disabled { opacity: 0.5; cursor: default; }
+.mic-level { display: inline-flex; align-items: flex-end; gap: 2px; height: 14px; }
+.mic-level i { width: 3px; border-radius: 1px; background: var(--line-2); }
+.mic-level i:nth-child(1) { height: 6px; } .mic-level i:nth-child(2) { height: 10px; } .mic-level i:nth-child(3) { height: 14px; }
+.mic-level i.on { background: var(--accent); }
 .mic-btn .spin { animation: spin 1s linear infinite; }
 .confidence-row { display: flex; align-items: center; gap: var(--s3); margin-top: var(--s3); flex-wrap: wrap; }
 .speak-btn { display: inline-grid; place-items: center; width: 24px; height: 24px; margin-left: var(--s2); vertical-align: middle; border: 0; border-radius: 6px; background: none; color: var(--faint); cursor: pointer; }
