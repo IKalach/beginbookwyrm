@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Student home</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:#1e1b1c;background:#fbf8f7}
+a{color:#c93f48}a:hover{color:#a8323a}
+.lift{transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease}
+.lift:hover{transform:translateY(-3px);border-color:#f3c3c6 !important;box-shadow:0 2px 4px rgba(40,20,22,.05),0 22px 40px -20px rgba(209,66,75,.4) !important}
+.btnp{transition:transform .18s ease,box-shadow .18s ease}
+.btnp:hover{color:#fff !important;transform:translateY(-1px);box-shadow:0 1px 0 rgba(255,255,255,.25) inset,0 14px 26px -10px rgba(209,66,75,.75) !important}
+.btnl{transition:all .18s ease}
+.btnl:hover{color:#c93f48 !important;border-color:#f3b9bd !important;background:#fff7f7 !important}
+.navlink{transition:background .15s,color .15s}
+.navlink:hover{background:#fdf1f1;color:#c93f48 !important}
+.rise{animation:rise .6s cubic-bezier(.2,.8,.2,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+input:focus,textarea:focus{outline:none;border-color:#e5676d !important;box-shadow:0 0 0 4px rgba(229,72,77,.14)}
+@media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
+</style>
+</helmet>
+<div style="min-height: 880px; background: #fbf8f7; display: flex; flex-direction: column">
+  <header style="height: 64px; background: #fff; border-bottom: 1px solid #f0e6e5; display: flex; align-items: center; gap: 24px; padding: 0 24px; flex-wrap: wrap">
+    <a href="StudentHome.dc.html" style="display: flex; align-items: center; gap: 10px; text-decoration: none; color: #1e1b1c"><svg width="30" height="30" viewBox="0 0 48 48" role="img" aria-label="Bookwyrm logo"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f06d72"></stop><stop offset="1" stop-color="#d1424b"></stop></linearGradient></defs><rect width="48" height="48" rx="12" fill="url(#lg)"></rect><path d="M9 34c5-2 10-2 15 1 5-3 10-3 15-1V15c-5-2-10-2-15 1-5-3-10-3-15-1z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"></path><path d="M24 16v19" stroke="#fff" stroke-width="2"></path></svg><span style="font-family: 'Fraunces', Georgia, serif; font-size: 20px; font-weight: 600">Bookwyrm</span></a>
+    <nav aria-label="Main" style="display: flex; gap: 4px"><a href="StudentHome.dc.html" class="navlink" style="height: 36px; display: flex; align-items: center; padding: 0 14px; border-radius: 10px; font-size: 14px; text-decoration: none; background: #fdecec; color: #c93f48; font-weight: 600">My reading</a><a href="StudentFeedback.dc.html" class="navlink" style="height: 36px; display: flex; align-items: center; padding: 0 14px; border-radius: 10px; font-size: 14px; text-decoration: none; color: #4a4345; font-weight: 500">Feedback</a></nav>
+    <div style="margin-left: auto; display: flex; align-items: center; gap: 12px"><span style="width: 34px; height: 34px; font-size: 13px; border-radius: 50%; background: linear-gradient(135deg, #fde3e4, #f9c9cc); color: #b8333c; display: grid; place-items: center; font-weight: 700">MT</span><span style="font-size: 14px; font-weight: 600">Marcus Thompson</span><a href="Main.dc.html" class="btnl" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 0 14px; border: 1px solid #e9dedd; border-radius: 10px; background: #fff; color: #1e1b1c; font: inherit; font-size: 13px; font-weight: 600; text-decoration: none; cursor: pointer"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="flex: none"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"></path></svg>Sign out</a></div>
+  </header>
+  <main class="rise" style="flex: 1; padding: 36px 32px 48px; box-sizing: border-box; max-width: 1240px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 28px">
+    <div style="display: flex; flex-direction: column; gap: 6px">
+      <h1 style="margin: 0; font-family: 'Fraunces', Georgia, serif; font-weight: 600; font-size: 34px; letter-spacing: -0.01em">Hi Marcus, one reading to finish</h1>
+      <p style="margin: 0; font-size: 15px; color: #6a6264">Read the text, tick off the checkpoints, then talk it through with Bookwyrm.</p>
+    </div>
+    <div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+      <section style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+        <div style="display: flex; align-items: baseline; gap: 12px"><h2 style="margin: 0; font-family: 'Fraunces', Georgia, serif; font-weight: 600; font-size: 21px">English 10, Period 2</h2><span style="font-size: 13px; color: #857c7e">Ms. Smith</span></div>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+          <a href="StudentReader.dc.html" class="lift" style="background: #fff; border: 1px solid #f0e6e5; box-shadow: 0 1px 2px rgba(40,20,22,.04), 0 16px 36px -22px rgba(40,20,22,.22); border-radius: 14px; padding: 22px; display: flex; flex-direction: column; gap: 12px; text-decoration: none; color: #1e1b1c">
+            <div style="display: flex; gap: 8px"><span style="height: 24px; padding: 0 10px; display: inline-flex; align-items: center; border-radius: 999px; background: #fdecec; color: #b8333c; font-size: 12px; font-weight: 600">Graded</span><span style="height: 24px; padding: 0 10px; display: inline-flex; align-items: center; border-radius: 999px; background: #f7f0ef; color: #4a4345; font-size: 12px; font-weight: 600">Not started</span></div>
+            <span style="font-family: 'Fraunces', Georgia, serif; font-size: 22px; font-weight: 600">The Tell-Tale Heart</span>
+            <span style="font-size: 14px; color: #6a6264">Edgar Allan Poe, short story</span>
+            <span style="display: flex; justify-content: space-between; align-items: center; padding-top: 12px; border-top: 1px solid #f2ebea; font-size: 13px"><span style="color: #6a6264">Due Thursday, Dec 11</span><span style="color: #c93f48; font-weight: 600">Start reading</span></span>
+          </a>
+          <a href="StudentFeedback.dc.html" class="lift" style="background: #fff; border: 1px solid #f0e6e5; box-shadow: 0 1px 2px rgba(40,20,22,.04), 0 16px 36px -22px rgba(40,20,22,.22); border-radius: 14px; padding: 22px; display: flex; flex-direction: column; gap: 12px; text-decoration: none; color: #1e1b1c">
+            <div style="display: flex; gap: 8px"><span style="height: 24px; padding: 0 10px; display: inline-flex; align-items: center; border-radius: 999px; background: #eaf2fc; color: #1f5fa8; font-size: 12px; font-weight: 600">Practice</span><span style="height: 24px; padding: 0 10px; display: inline-flex; align-items: center; border-radius: 999px; background: #fdecec; color: #b8333c; font-size: 12px; font-weight: 600">Feedback ready</span></div>
+            <span style="font-family: 'Fraunces', Georgia, serif; font-size: 22px; font-weight: 600">The Lottery</span>
+            <span style="font-size: 14px; color: #6a6264">Shirley Jackson, short story</span>
+            <span style="display: flex; justify-content: space-between; align-items: center; padding-top: 12px; border-top: 1px solid #f2ebea; font-size: 13px"><span style="color: #6a6264">Completed Dec 2</span><span style="color: #c93f48; font-weight: 600">See feedback</span></span>
+          </a>
+        </div>
+      </section>
+      <aside style="flex: 1 1 300px; display: flex; flex-direction: column; gap: 16px">
+        <section style="background: #fff; border: 1px solid #f0e6e5; box-shadow: 0 1px 2px rgba(40,20,22,.04), 0 16px 36px -22px rgba(40,20,22,.22); border-radius: 14px; padding: 22px; display: flex; flex-direction: column; gap: 14px">
+          <h2 style="margin: 0; font-family: 'Fraunces', Georgia, serif; font-weight: 600; font-size: 19px">Join a class</h2>
+          <label for="code" style="font-size: 13px; color: #6a6264">Type the six characters your teacher shows.</label>
+          <input id="code" value="{{code}}" onChange="{{onCode}}" maxlength="6" placeholder="K7Q4MP" style="height: 48px; padding: 0 14px; border: 1px solid #e9dedd; border-radius: 10px; font-family: 'Fraunces', Georgia, serif; font-size: 22px; letter-spacing: 0.3em; text-transform: uppercase; text-align: center">
+          <button type="button" onClick="{{join}}" class="btnp" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 18px; border: 0; border-radius: 10px; background: linear-gradient(180deg, #e4555c, #d1424b); color: #fff; box-shadow: 0 1px 0 rgba(255,255,255,.25) inset, 0 10px 20px -10px rgba(209,66,75,.7); font: inherit; font-size: 14px; font-weight: 600; text-decoration: none; cursor: pointer; width: 100%">Join class</button>
+          <sc-if value="{{joined}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; padding: 10px 12px; border-radius: 10px; background: #fff5f5; color: #b8333c; font-size: 13px; font-weight: 500">{{joinMsg}}</p></sc-if>
+        </section>
+        <section style="background: #faf5f4; border: 1px solid #f0e6e5; border-radius: 14px; padding: 22px; display: flex; flex-direction: column; gap: 12px">
+          <h2 style="margin: 0; font-family: 'Fraunces', Georgia, serif; font-weight: 600; font-size: 19px">How a review works</h2>
+          <ol style="margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 1.5; color: #4a4345">
+            <li>Read the text and tick off the checkpoints.</li><li>Press Ready. The question appears when you press Start.</li><li>Answer in your own words and point to the text.</li><li>Submit when every part has been discussed.</li>
+          </ol>
+        </section>
+      </aside>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":880}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { code: '', joined: false }; }
+  renderVals() {
+    const code = this.state.code;
+    return {
+      code, joined: this.state.joined,
+      joinMsg: code.length === 6 ? 'Request sent. If the code is right, the class appears here in a moment.' : 'That code needs six characters. Check it with your teacher.',
+      onCode: (e) => this.setState({ code: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6), joined: false }),
+      join: () => this.setState({ joined: true })
+    };
+  }
+}
+</script>
+</body>
+</html>

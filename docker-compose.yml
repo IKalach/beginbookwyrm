@@ -1,0 +1,34 @@
+# One command runs the whole app:  docker compose up --build
+# Then open http://localhost:3000
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: bookwyrm
+      POSTGRES_PASSWORD: bookwyrm
+      POSTGRES_DB: bookwyrm
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bookwyrm"]
+      interval: 3s
+      retries: 20
+
+  api:
+    build: ./api
+    env_file: ./api/.env          # your Gemini key lives here, never in git
+    environment:
+      DATABASE_URL: postgresql+psycopg://bookwyrm:bookwyrm@db:5432/bookwyrm
+      CORS_ORIGINS: http://localhost:3000
+    depends_on:
+      db: { condition: service_healthy }
+    ports: ["8000:8000"]
+
+  web:
+    build: ./web
+    environment:
+      API_URL: http://api:8000
+    depends_on: [api]
+    ports: ["3000:3000"]
+
+volumes:
+  pgdata:

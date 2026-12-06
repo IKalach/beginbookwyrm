@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Reading: The Tell-Tale Heart</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:#1e1b1c;background:#fbf8f7}
+a{color:#c93f48}a:hover{color:#a8323a}
+.lift{transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease}
+.lift:hover{transform:translateY(-3px);border-color:#f3c3c6 !important;box-shadow:0 2px 4px rgba(40,20,22,.05),0 22px 40px -20px rgba(209,66,75,.4) !important}
+.btnp{transition:transform .18s ease,box-shadow .18s ease}
+.btnp:hover{color:#fff !important;transform:translateY(-1px);box-shadow:0 1px 0 rgba(255,255,255,.25) inset,0 14px 26px -10px rgba(209,66,75,.75) !important}
+.btnl{transition:all .18s ease}
+.btnl:hover{color:#c93f48 !important;border-color:#f3b9bd !important;background:#fff7f7 !important}
+.navlink{transition:background .15s,color .15s}
+.navlink:hover{background:#fdf1f1;color:#c93f48 !important}
+.rise{animation:rise .6s cubic-bezier(.2,.8,.2,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+input:focus,textarea:focus{outline:none;border-color:#e5676d !important;box-shadow:0 0 0 4px rgba(229,72,77,.14)}
+@media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
+</style>
+</helmet>
+<div style="min-height: 1500px; background: #fbf8f7; display: flex; flex-direction: column">
+  <header style="height: 64px; background: #fff; border-bottom: 1px solid #f0e6e5; display: flex; align-items: center; gap: 24px; padding: 0 24px; flex-wrap: wrap">
+    <a href="StudentHome.dc.html" style="display: flex; align-items: center; gap: 10px; text-decoration: none; color: #1e1b1c"><svg width="30" height="30" viewBox="0 0 48 48" role="img" aria-label="Bookwyrm logo"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f06d72"></stop><stop offset="1" stop-color="#d1424b"></stop></linearGradient></defs><rect width="48" height="48" rx="12" fill="url(#lg)"></rect><path d="M9 34c5-2 10-2 15 1 5-3 10-3 15-1V15c-5-2-10-2-15 1-5-3-10-3-15-1z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"></path><path d="M24 16v19" stroke="#fff" stroke-width="2"></path></svg><span style="font-family: 'Fraunces', Georgia, serif; font-size: 20px; font-weight: 600">Bookwyrm</span></a>
+    <nav aria-label="Main" style="display: flex; gap: 4px"><a href="StudentHome.dc.html" class="navlink" style="height: 36px; display: flex; align-items: center; padding: 0 14px; border-radius: 10px; font-size: 14px; text-decoration: none; background: #fdecec; color: #c93f48; font-weight: 600">My reading</a><a href="StudentFeedback.dc.html" class="navlink" style="height: 36px; display: flex; align-items: center; padding: 0 14px; border-radius: 10px; font-size: 14px; text-decoration: none; color: #4a4345; font-weight: 500">Feedback</a></nav>
+    <div style="margin-left: auto; display: flex; align-items: center; gap: 12px"><span style="width: 34px; height: 34px; font-size: 13px; border-radius: 50%; background: linear-gradient(135deg, #fde3e4, #f9c9cc); color: #b8333c; display: grid; place-items: center; font-weight: 700">MT</span><span style="font-size: 14px; font-weight: 600">Marcus Thompson</span><a href="Main.dc.html" class="btnl" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 0 14px; border: 1px solid #e9dedd; border-radius: 10px; background: #fff; color: #1e1b1c; font: inherit; font-size: 13px; font-weight: 600; text-decoration: none; cursor: pointer"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="flex: none"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"></path></svg>Sign out</a></div>
+  </header>
+  <div class="rise" style="flex: 1; display: flex; flex-wrap: wrap; gap: 32px; padding: 36px 32px 48px; box-sizing: border-box; max-width: 1280px; width: 100%; margin: 0 auto; align-items: flex-start">
+    <article style="flex: 999 1 560px; min-width: 0; max-width: 760px; display: flex; flex-direction: column; gap: 18px">
+      <a href="StudentHome.dc.html" style="font-size: 14px; font-weight: 500; text-decoration: none">Back to my reading</a>
+      <div style="display: flex; flex-direction: column; gap: 8px; padding-bottom: 20px; border-bottom: 1px solid #f0e6e5">
+        <h1 style="margin: 0; font-family: 'Fraunces', Georgia, serif; font-weight: 600; font-size: 40px; letter-spacing: -0.015em">The Tell-Tale Heart</h1>
+        <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap"><span style="font-size: 15px; color: #6a6264">Edgar Allan Poe, 1843</span><button type="button" onClick="{{bigger}}" class="btnl" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 0 14px; border: 1px solid #e9dedd; border-radius: 10px; background: #fff; color: #1e1b1c; font: inherit; font-size: 13px; font-weight: 600; text-decoration: none; cursor: pointer; margin-left: auto">Text size</button></div>
+      </div>
+<div style="display: grid; grid-template-columns: 36px 1fr; gap: 16px"><span style="font-size: 12px; color: #a39a9c; text-align: right; padding-top: 6px">1</span><p style="margin: 0; font-family: 'Fraunces', Georgia, serif; font-size: {{size}}; line-height: 1.75; color: #2a2526">TRUE!—nervous—very, very dreadfully nervous I had been and am; but why will you say that I am mad? The disease had sharpened my senses—not destroyed—not dulled them. Above all was the sense of hearing acute. I heard all things in the heaven and in the earth. I heard many things in hell. How, then, am I mad? Hearken! and observe how healthily—how calmly I can tell you the whole story.</p></div>
+<div style="display: grid; grid-template-columns: 36px 1fr; gap: 16px"><span style="font-size: 12px; color: #a39a9c; text-align: right; padding-top: 6px">2</span><p style="margin: 0; font-family: 'Fraunces', Georgia, serif; font-size: {{size}}; line-height: 1.75; color: #2a2526">It is impossible to say how first the idea entered my brain; but once conceived, it haunted me day and night. Object there was none. Passion there was none. I loved the old man. He had never wronged me. He had never given me insult. For his gold I had no desire. I think it was his eye! yes, it was this! He had the eye of a vulture—a pale blue eye, with a film over it. Whenever it fell upon me, my blood ran cold; and so by degrees—very gradually—I made up my mind to take the life of the old man, and thus rid myself of the eye forever.</p></div>
+<div style="display: grid; grid-template-columns: 36px 1fr; gap: 16px"><span style="font-size: 12px; color: #a39a9c; text-align: right; padding-top: 6px">3</span><p style="margin: 0; font-family: 'Fraunces', Georgia, serif; font-size: {{size}}; line-height: 1.75; color: #2a2526">Now this is the point. You fancy me mad. Madmen know nothing. But you should have seen me. You should have seen how wisely I proceeded—with what caution—with what foresight—with what dissimulation I went to work! I was never kinder to the old man than during the whole week before I killed him. And every night, about midnight, I turned the latch of his door and opened it—oh so gently!</p></div>
+<div style="display: grid; grid-template-columns: 36px 1fr; gap: 16px"><span style="font-size: 12px; color: #a39a9c; text-align: right; padding-top: 6px">4</span><p style="margin: 0; font-family: 'Fraunces', Georgia, serif; font-size: {{size}}; line-height: 1.75; color: #2a2526">And then, when I had made an opening sufficient for my head, I put in a dark lantern, all closed, closed, that no light shone out, and then I thrust in my head. Oh, you would have laughed to see how cunningly I thrust it in! I moved it slowly—very, very slowly, so that I might not disturb the old man&#x27;s sleep. It took me an hour to place my whole head within the opening so far that I could see him as he lay upon his bed. Ha! would a madman have been so wise as this?</p></div>
+<div style="display: grid; grid-template-columns: 36px 1fr; gap: 16px"><span style="font-size: 12px; color: #a39a9c; text-align: right; padding-top: 6px">5</span><p style="margin: 0; font-family: 'Fraunces', Georgia, serif; font-size: {{size}}; line-height: 1.75; color: #2a2526">The old man&#x27;s terror must have been extreme! It grew louder, I say, louder every moment!—do you mark me well? I have told you that I am nervous: so I am. And now at the dead hour of the night, amid the dreadful silence of that old house, so strange a noise as this excited me to uncontrollable terror.</p></div>
+<div style="display: grid; grid-template-columns: 36px 1fr; gap: 16px"><span style="font-size: 12px; color: #a39a9c; text-align: right; padding-top: 6px">6</span><p style="margin: 0; font-family: 'Fraunces', Georgia, serif; font-size: {{size}}; line-height: 1.75; color: #2a2526">The officers were satisfied. My manner had convinced them. I was singularly at ease. They sat, and while I answered cheerily, they chatted of familiar things. But, ere long, I felt myself getting pale and wished them gone. My head ached, and I fancied a ringing in my ears: but still they sat and still chatted. The ringing became more distinct.</p></div>
+<div style="display: grid; grid-template-columns: 36px 1fr; gap: 16px"><span style="font-size: 12px; color: #a39a9c; text-align: right; padding-top: 6px">7</span><p style="margin: 0; font-family: 'Fraunces', Georgia, serif; font-size: {{size}}; line-height: 1.75; color: #2a2526">It grew louder—louder—louder! And still the men chatted pleasantly, and smiled. Was it possible they heard not? Almighty God!—no, no! They heard!—they suspected!—they knew!—they were making a mockery of my horror! &quot;Villains!&quot; I shrieked, &quot;dissemble no more! I admit the deed!—tear up the planks!—here, here!—it is the beating of his hideous heart!&quot;</p></div>
+    </article>
+    <aside style="flex: 1 1 320px; display: flex; flex-direction: column; gap: 16px">
+      <section style="background: #fff; border: 1px solid #f0e6e5; box-shadow: 0 1px 2px rgba(40,20,22,.04), 0 16px 36px -22px rgba(40,20,22,.22); border-radius: 14px; padding: 22px; display: flex; flex-direction: column; gap: 14px">
+        <div style="display: flex; align-items: center; gap: 16px">
+          <svg width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="{{doneLabel}}"><circle cx="32" cy="32" r="27" fill="none" stroke="#f4ecec" stroke-width="7"></circle><circle cx="32" cy="32" r="27" fill="none" stroke="#e5525a" stroke-width="7" stroke-linecap="round" stroke-dasharray="169.6" stroke-dashoffset="{{ringOffset}}" transform="rotate(-90 32 32)" style="transition: stroke-dashoffset .5s ease"></circle></svg>
+          <div style="display: flex; flex-direction: column; gap: 2px"><span style="font-family: 'Fraunces', Georgia, serif; font-size: 22px; font-weight: 600">{{doneLabel}}</span><span style="font-size: 13px; color: #6a6264">required checkpoints done</span></div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 4px">
+          <sc-for list="{{checks}}" as="c" hint-placeholder-count="3">
+            <button type="button" role="checkbox" aria-checked="{{c.on}}" onClick="{{c.toggle}}" style="display: flex; gap: 12px; align-items: flex-start; padding: 10px 8px; border: 0; border-radius: 10px; background: transparent; font: inherit; font-size: 14px; line-height: 1.5; text-align: left; cursor: pointer; color: #1e1b1c"><span style="{{c.box}}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" aria-hidden="true" style="flex: none"><path d="M20 6 9 17l-5-5"></path></svg></span><span>{{c.text}}</span></button>
+          </sc-for>
+        </div>
+        <sc-if value="{{ready}}" hint-placeholder-val="{{ false }}"><a href="StudentReview.dc.html" class="btnp" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 18px; border: 0; border-radius: 10px; background: linear-gradient(180deg, #e4555c, #d1424b); color: #fff; box-shadow: 0 1px 0 rgba(255,255,255,.25) inset, 0 10px 20px -10px rgba(209,66,75,.7); font: inherit; font-size: 14px; font-weight: 600; text-decoration: none; cursor: pointer; height: 46px">I'm ready for my review</a></sc-if>
+        <sc-if value="{{notReady}}" hint-placeholder-val="{{ true }}"><span style="height: 46px; display: flex; align-items: center; justify-content: center; border-radius: 10px; background: #f7f0ef; color: #857c7e; font-size: 14px; font-weight: 600">Finish the required checkpoints first</span></sc-if>
+        <span style="font-size: 12px; color: #857c7e; text-align: center">10 minutes, one attempt, due Thursday, Dec 11</span>
+      </section>
+      <section style="background: #faf5f4; border: 1px solid #f0e6e5; border-radius: 14px; padding: 22px; display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font-family: 'Fraunces', Georgia, serif; font-weight: 600; font-size: 19px">Study terms</h2>
+        <div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 600">Unreliable narrator</span><span style="font-size: 13px; color: #6a6264">A storyteller whose account we can't fully trust.</span></div>
+        <div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 600">Pacing</span><span style="font-size: 13px; color: #6a6264">How fast or slow events seem to unfold.</span></div>
+        <div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 600">Repetition</span><span style="font-size: 13px; color: #6a6264">Repeating words or phrases for effect.</span></div>
+      </section>
+    </aside>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1500}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { done: [false, false, false], size: 19 }; }
+  renderVals() {
+    const items = [['Who is telling the story, and what does he want you to believe?', true], ['Find two places where the pace speeds up.', true], ['What sound haunts the narrator at the end? (optional)', false]];
+    const d = this.state.done;
+    const req = items.filter((x) => x[1]).length;
+    const doneReq = items.filter((x, i) => x[1] && d[i]).length;
+    const checks = items.map(([text], i) => ({
+      text, on: d[i] ? 'true' : 'false',
+      toggle: () => { const n = d.slice(); n[i] = !n[i]; this.setState({ done: n }); },
+      box: 'width: 20px; height: 20px; flex: none; margin-top: 1px; border-radius: 6px; display: grid; place-items: center; transition: all .18s; ' + (d[i] ? 'background: linear-gradient(180deg, #e4555c, #d1424b); border: 1px solid #d1424b' : 'background: #fff; border: 1.5px solid #e0d3d2')
+    }));
+    return { checks, doneLabel: doneReq + ' of ' + req, ringOffset: String(169.6 * (1 - doneReq / req)), ready: doneReq === req, notReady: doneReq !== req,
+      size: this.state.size + 'px', bigger: () => this.setState({ size: this.state.size >= 23 ? 17 : this.state.size + 2 }) };
+  }
+}
+</script>
+</body>
+</html>
