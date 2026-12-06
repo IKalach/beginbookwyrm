@@ -592,3 +592,7 @@ body.focus-mode .split { grid-template-columns: minmax(0, 760px) !important; jus
 .gb-chip button:hover { background: rgba(209, 66, 75, 0.12); }
 .gb-chip svg { width: 13px; height: 13px; }
 @media (max-width: 640px) { .gb-search { max-width: none; flex-basis: 100%; } .ms-pop { position: fixed; left: 16px; right: 16px; top: auto; bottom: 16px; width: auto; } }
+
+/* free library: shelves to browse without a title in mind */
+.lib-shelves { display: flex; flex-wrap: wrap; gap: 6px; }
+@media (max-width: 640px) { .lib-shelves { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; } .lib-shelves .btn { flex: none; } }

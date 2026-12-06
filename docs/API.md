@@ -41,6 +41,8 @@ Records a user may not see return **404**, never 403, so the response never conf
 | POST | `/classes/{class_id}/assignments` | Create Assignment (file upload: PDF, Word or .txt; or a short `text` form field) |
 | POST | `/classes/{class_id}/assignments/text` | Create from pasted text or a library book (JSON, no 1 MB form limit) |
 | GET | `/library/search?q=` | Search Project Gutenberg (teachers only; copyrighted books left out) |
+| GET | `/library/shelves` | Categories to browse without a title in mind (Most read, Novels, Short stories, Poetry, Plays, Speeches, ...) |
+| GET | `/library/browse?shelf=&page=` | 25 books from one shelf per page, most-read first |
 | GET | `/library/books/{book_id}` | A Gutenberg book's text without the licence header and footer, with chapter offsets |
 | POST | `/assignments/{aid}/ai/draft` | AI draft of outcomes, rubric, terms and checkpoints (`apply: true` saves it) |
 | POST | `/assignments/{aid}/ai/complete` | AI completes one field: `outcome`, `descriptor`, `term` or `checkpoint` |

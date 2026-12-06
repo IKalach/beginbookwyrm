@@ -226,3 +226,21 @@ def test_contents_entry_is_not_listed_as_a_part():
     acts = "".join(f"ACT {n}\n\nSCENE I. A place.\n\n{filler}\n\n" for n in ("I", "II", "III", "IV", "V"))
     titles = [c["title"] for c in chapters(contents + cast + acts)]
     assert titles == ["Opening pages", "ACT I", "ACT II", "ACT III", "ACT IV", "ACT V"]
+
+
+def test_library_browse_by_shelf_without_a_title(api, fake_gutenberg):
+    """A teacher can look through the library by category, most-read first, without typing anything."""
+    t, _ = _teacher_class(api)
+    shelves = api.call("GET", "/library/shelves", t).json()
+    ids = [s["id"] for s in shelves]
+    assert ids[0] == "popular" and {"novels", "short-stories", "poetry", "plays", "speeches"} <= set(ids)
+    r = api.call("GET", "/library/browse?shelf=poetry", t)
+    assert r.status_code == 200, r.text
+    res = r.json()
+    assert res["label"] == "Poetry" and res["page"] == 1 and [b["id"] for b in res["results"]] == [77, 78]
+    assert fake_gutenberg[-1] == (library.SEARCH, {"query": "s.poetry l.en", "start_index": 1, "sort_order": "downloads"})
+    api.call("GET", "/library/browse?shelf=poetry&page=3", t)
+    assert fake_gutenberg[-1][1]["start_index"] == 51
+    assert api.call("GET", "/library/browse?shelf=nope", t).status_code == 404
+    s, _ = api.student()
+    assert api.call("GET", "/library/browse?shelf=poetry", s).status_code in (403, 404)

@@ -33,6 +33,23 @@ def library_search(q: str, page: int = 1, user: User = Depends(teacher)):
         raise HTTPException(502, LIBRARY_DOWN)
 
 
+@r.get("/library/shelves")
+def library_shelves(user: User = Depends(teacher)):
+    """Categories a teacher can browse without a title in mind."""
+    return [{"id": x["id"], "label": x["label"]} for x in library.SHELVES]
+
+
+@r.get("/library/browse")
+def library_browse(shelf: str = "popular", page: int = 1, user: User = Depends(teacher)):
+    """A page of 25 books from one shelf, most-read first."""
+    if shelf not in {x["id"] for x in library.SHELVES}:
+        raise HTTPException(404, "That shelf doesn't exist.")
+    try:
+        return library.browse(shelf, page)
+    except library.LibraryError:
+        raise HTTPException(502, LIBRARY_DOWN)
+
+
 @r.get("/library/books/{book_id}")
 def library_book(book_id: int, user: User = Depends(teacher)):
     try:

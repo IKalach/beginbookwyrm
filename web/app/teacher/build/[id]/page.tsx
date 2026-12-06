@@ -96,22 +96,41 @@ function AiButton({ onClick, label = "Complete with AI", busy, compact = false }
 }
 
 /* ---------------------------------------------------------------- reading */
-const POPULAR = ["Edgar Allan Poe", "Shakespeare", "Frederick Douglass", "Jane Austen", "Mark Twain", "Mary Shelley", "Federalist Papers", "Charles Dickens"];
+/* The free library opens on a shelf straight away (most-read first), so a teacher can look around without a title in
+   mind. Shelves (novels, poetry, plays, speeches, ...) and "Show more" page through Project Gutenberg's catalogue;
+   the search box still finds a specific title or author. */
+type LibView = { kind: "browse"; shelf: string; label: string } | { kind: "search"; q: string };
 
 function LibraryPicker({ onPick }: { onPick: (book: any, text: string, part: string) => void }) {
+  const { data: shelves } = useLoad<any[]>("/library/shelves");
   const [q, setQ] = useState("");
-  const [res, setRes] = useState<any>(null);
+  const [view, setView] = useState<LibView>({ kind: "browse", shelf: "popular", label: "Most read" });
+  const [items, setItems] = useState<any[]>([]);
+  const [page, setPage] = useState(1);
+  const [more, setMore] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [book, setBook] = useState<any>(null);
   const [loading, setLoading] = useState<number | null>(null);
   const [part, setPart] = useState("all");
 
-  const search = async (term = q) => {
-    if (term.trim().length < 2) return;
-    setQ(term); setBusy(true); setErr(""); setBook(null);
-    try { setRes(await api(`/library/search?q=${encodeURIComponent(term.trim())}`)); } catch (e: any) { setErr(e.message); } finally { setBusy(false); }
+  const load = async (v: LibView, pg: number) => {
+    setBusy(true); setErr("");
+    try {
+      const url = v.kind === "browse" ? `/library/browse?shelf=${v.shelf}&page=${pg}` : `/library/search?q=${encodeURIComponent(v.q)}&page=${pg}`;
+      const res = await api<any>(url);
+      setItems((cur) => (pg === 1 ? res.results : [...cur, ...res.results.filter((b: any) => !cur.some((c) => c.id === b.id))]));
+      setMore(!!res.has_more); setPage(pg);
+    } catch (e: any) { setErr(e.message); if (pg === 1) setItems([]); } finally { setBusy(false); }
   };
+  useEffect(() => { load(view, 1); }, [view]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const search = (e?: React.FormEvent) => {
+    e?.preventDefault();
+    if (q.trim().length < 2) return;
+    setBook(null); setView({ kind: "search", q: q.trim() });
+  };
+  const shelf = (sh: any) => { setBook(null); setQ(""); setView({ kind: "browse", shelf: sh.id, label: sh.label }); };
   const open = async (id: number) => {
     setLoading(id); setErr("");
     try { const b = await api(`/library/books/${id}`); setBook(b); setPart("all"); onPick(b, b.text, "all"); } catch (e: any) { setErr(e.message); } finally { setLoading(null); }
@@ -125,12 +144,17 @@ function LibraryPicker({ onPick }: { onPick: (book: any, text: string, part: str
 
   return (
     <div className="stack">
-      <p className="hint">Project Gutenberg has more than 70,000 books that are free to use because they are in the public domain in the United States. Search by title or author.</p>
-      <form className="row" onSubmit={(e) => { e.preventDefault(); search(); }}>
+      <p className="hint">Project Gutenberg has more than 70,000 books that are free to use because they are in the public domain in the United States. Browse a shelf, or search for a title or author.</p>
+      <form className="row" onSubmit={search}>
         <input className="input" aria-label="Search the free library" placeholder="The Tell-Tale Heart, Frederick Douglass, Hamlet…" value={q} onChange={(e) => setQ(e.target.value)} />
-        <Button type="submit" icon={Search} loading={busy} disabled={q.trim().length < 2}>Search</Button>
+        <Button type="submit" icon={Search} loading={busy && view.kind === "search" && page === 1} disabled={q.trim().length < 2}>Search</Button>
       </form>
-      {!res && <div className="row wrap" style={{ gap: 8 }}><span className="hint">Often taught:</span>{POPULAR.map((p) => <button key={p} type="button" className="btn sm" onClick={() => search(p)}>{p}</button>)}</div>}
+      <div className="lib-shelves" role="tablist" aria-label="Browse by shelf">
+        {(shelves ?? []).map((sh) => {
+          const on = view.kind === "browse" && view.shelf === sh.id;
+          return <button key={sh.id} type="button" role="tab" aria-selected={on} className={`btn sm ${on ? "primary" : ""}`} onClick={() => shelf(sh)}>{sh.label}</button>;
+        })}
+      </div>
       {err && <div className="callout warn"><AlertTriangle />{err}</div>}
       {book && (
         <div className="callout">
@@ -146,23 +170,34 @@ function LibraryPicker({ onPick }: { onPick: (book: any, text: string, part: str
               </label>
             )}
             <span className="hint">The text is filled in below. You can trim it before you save.</span>
-            <div><button type="button" className="btn sm ghost" onClick={() => setBook(null)}><ArrowLeft />Back to results</button></div>
+            <div><button type="button" className="btn sm ghost" onClick={() => setBook(null)}><ArrowLeft />Back to the list</button></div>
           </div>
         </div>
       )}
-      {res && !book && (
-        <div className="lib-list">
-          {res.results.length === 0 && <p className="muted">No free books matched. Try the author&rsquo;s last name or a shorter title.</p>}
-          {res.results.map((b: any) => (
-            <div key={b.id} className="lib-item">
-              <div style={{ minWidth: 0 }}>
-                <div className="lib-title">{b.title}</div>
-                <div className="hint">{b.author || "Unknown author"}{b.subjects?.[0] ? ` · ${b.subjects[0]}` : ""}</div>
-              </div>
-              <Button size="sm" icon={BookOpen} loading={loading === b.id} onClick={() => open(b.id)}>Use this text</Button>
+      {!book && (
+        <>
+          <div className="row" style={{ gap: 8 }}>
+            <span className="label">{view.kind === "browse" ? view.label : <>Results for &ldquo;{view.q}&rdquo;</>}</span>
+            {view.kind === "search" && <button type="button" className="linkish" onClick={() => shelf({ id: "popular", label: "Most read" })}>Back to browsing</button>}
+            <span className="spacer" />
+            {items.length > 0 && <span className="hint tnum">{items.length}{more ? "+" : ""} books</span>}
+          </div>
+          {busy && page === 1 && !items.length ? <Skeleton h={220} r={14} /> : (
+            <div className="lib-list" aria-busy={busy}>
+              {!items.length && !busy && <p className="muted">{view.kind === "search" ? "No free books matched. Try the author’s last name or a shorter title." : "Nothing on this shelf right now. Try another one."}</p>}
+              {items.map((b: any) => (
+                <div key={b.id} className="lib-item">
+                  <div style={{ minWidth: 0 }}>
+                    <div className="lib-title">{b.title}</div>
+                    <div className="hint">{b.author || "Unknown author"}{b.downloads ? ` · ${b.downloads.toLocaleString()} downloads` : ""}</div>
+                  </div>
+                  <Button size="sm" icon={BookOpen} loading={loading === b.id} onClick={() => open(b.id)}>Use this text</Button>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
+          )}
+          {more && <div><Button size="sm" loading={busy && page >= 1 && items.length > 0} onClick={() => load(view, page + 1)}>Show more</Button></div>}
+        </>
       )}
     </div>
   );

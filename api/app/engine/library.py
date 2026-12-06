@@ -52,9 +52,12 @@ def _unescape(t: str) -> str:
     return html.unescape(re.sub(r"<[^>]+>", "", t)).strip()
 
 
-def _search_gutenberg(q: str, page: int) -> dict:
+def _search_gutenberg(q: str, page: int, sort: str = "") -> dict:
     """Parse gutenberg.org's search results page: one <li class="booklink"> per book."""
-    r = _get(SEARCH, query=q.strip(), start_index=(max(1, page) - 1) * 25 + 1)
+    params = {"query": q.strip(), "start_index": (max(1, page) - 1) * 25 + 1}
+    if sort:
+        params["sort_order"] = sort
+    r = _get(SEARCH, **params)
     page_html = r.content.decode("utf-8", "ignore")
     books = []
     for item in BOOKLINK.findall(page_html):
@@ -76,6 +79,34 @@ def _search_gutendex(q: str, page: int) -> dict:
     for b in books:
         b.pop("formats", None)
     return {"count": data.get("count", 0), "results": [b for b in books if b["has_text"]], "has_more": bool(data.get("next"))}
+
+
+# Shelves to browse without knowing a title. Each is a gutenberg.org catalogue query (s. = subject, l.en = English),
+# shown most-read first, so the books teachers are most likely to want come up on the first page.
+SHELVES = [
+    {"id": "popular", "label": "Most read", "query": "l.en"},
+    {"id": "novels", "label": "Novels", "query": "s.fiction l.en"},
+    {"id": "short-stories", "label": "Short stories", "query": "s.short stories l.en"},
+    {"id": "poetry", "label": "Poetry", "query": "s.poetry l.en"},
+    {"id": "plays", "label": "Plays", "query": "s.drama l.en"},
+    {"id": "speeches", "label": "Speeches", "query": "s.speeches l.en"},
+    {"id": "us-history", "label": "U.S. history", "query": "s.united states history l.en"},
+    {"id": "african-american", "label": "African American voices", "query": "s.african americans l.en"},
+    {"id": "myths", "label": "Myths and epics", "query": "s.mythology l.en"},
+    {"id": "philosophy", "label": "Philosophy", "query": "s.philosophy l.en"},
+    {"id": "science-fiction", "label": "Science fiction", "query": "s.science fiction l.en"},
+    {"id": "adventure", "label": "Adventure", "query": "s.adventure l.en"},
+    {"id": "young-readers", "label": "Young readers", "query": "s.juvenile fiction l.en"},
+]
+
+
+def browse(shelf: str, page: int = 1) -> dict:
+    """One page (25 books) of a shelf, most-read first."""
+    sh = next((x for x in SHELVES if x["id"] == shelf), None)
+    if not sh:
+        raise LibraryError("unknown shelf")
+    res = _search_gutenberg(sh["query"], page, sort="downloads")
+    return dict(res, shelf=sh["id"], label=sh["label"], page=max(1, page))
 
 
 def search(q: str, page: int = 1) -> dict:
