@@ -162,7 +162,8 @@ export function Shell({ role, children }: { role: "teacher" | "student"; childre
               </Link>
             )}
           </header>
-          {children}
+          {/* fade only, never slide: a moving page head drew over the text around it while it settled */}
+          <div key={path} className="page-fade">{children}</div>
         </main>
       </div>
       <Palette open={palette} onClose={() => setPalette(false)} role={role} />

@@ -408,7 +408,10 @@ a.card:hover, button.card:hover { transform: translateY(-3px); border-color: #f3
 .auth-hero .preview-chat .faint { color: rgba(255, 255, 255, 0.85); }
 .auth-hero .preview-chat .badge { background: #fff; color: #c93f48; border-color: transparent; }
 .auth-panel { background: radial-gradient(circle at 80% 10%, #fdecec 0, rgba(253, 236, 236, 0) 45%), var(--page); }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+.page-fade { animation: fade-in 0.24s ease-out both; }
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.auth-card { animation: rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 
 /* ------------------------------------------------------------------ think-aloud (review composer) */
 .think-box { margin-bottom: var(--s3); border: 1px dashed var(--line-2); border-radius: var(--r-lg); background: var(--sunken); }
