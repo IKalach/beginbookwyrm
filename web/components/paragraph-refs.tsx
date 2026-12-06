@@ -5,6 +5,7 @@ import { BookOpen, ExternalLink, GripHorizontal, Pin, PinOff, X } from "lucide-r
 import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import { useAnchorPos, useDismiss, useHoverOpen } from "./floating";
+import { richText } from "./rich-text";
 
 type Passage = { idx: number; text: string };
 const REF = /\b(paragraphs?)\s+(\d+(?:\s*(?:,|and|&|or|-|–|to)\s*\d+)*)/gi;
@@ -89,7 +90,7 @@ function Ref({ label, nums, passages, aid }: { label: string; nums: number[]; pa
           <div className="para-pane-body">
             {nums.map((n) => {
               const p = passages.find((x) => x.idx === n - 1)!;
-              return <p key={n}>{nums.length > 1 && <span className="pn">{n}</span>}{p.text}</p>;
+              return <p key={n}>{nums.length > 1 && <span className="pn">{n}</span>}{richText(p.text)}</p>;
             })}
           </div>
           <Link className="btn sm ghost" href={`/student/read/${aid}#p-${nums[0] - 1}`} target="_blank"><BookOpen />Read it in the full text</Link>

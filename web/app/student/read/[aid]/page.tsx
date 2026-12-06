@@ -7,6 +7,7 @@ import { api, fmtDate } from "@/lib/api";
 import { useLoad } from "@/lib/hooks";
 import { useCrumbs } from "@/components/shell";
 import { Term } from "@/components/term";
+import { richText } from "@/components/rich-text";
 import { Badge, Button, Card, Checkbox, Ring, Skeleton, Tabs, useToast } from "@/components/ui";
 
 export default function Reader() {
@@ -110,7 +111,7 @@ export default function Reader() {
                   {speaking === p.idx ? <Pause size={14} /> : <Volume2 size={14} />}
                 </button>
               </div>
-              <p>{termRe ? p.text.split(termRe).map((part: string, i: number) => (defs[part.toLowerCase()] ? <Term key={i} word={part} definition={defs[part.toLowerCase()]} /> : part)) : p.text}</p>
+              <p>{richText(p.text, (run, key) => termRe ? run.split(termRe).map((part: string, i: number) => (defs[part.toLowerCase()] ? <Term key={`${key}-${i}`} word={part} definition={defs[part.toLowerCase()]} /> : part)) : run)}</p>
             </div>
           ))}
         </article>
