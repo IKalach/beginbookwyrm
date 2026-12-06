@@ -583,22 +583,22 @@ function ReaderStep({ a, onSaved }: any) {
         </StepIntro>
         <div className="row"><span className="spacer" /><Button size="sm" icon={Sparkles} loading={suggesting} onClick={suggest}>Suggest terms and checkpoints with AI</Button></div>
         <Card className="stack">
-          <div className="row"><h3 className="serif" style={{ fontSize: 18 }}>Study terms</h3><span className="spacer" /><Button size="sm" icon={Plus} onClick={() => setTerms([...terms, { term: "", definition: "" }])}>Add term</Button></div>
+          <div className="row wrap"><h3 className="serif" style={{ fontSize: 18 }}>Study terms</h3><span className="spacer" /><Button size="sm" icon={Plus} onClick={() => setTerms([...terms, { term: "", definition: "" }])}>Add term</Button></div>
           {terms.map((t, i) => (
             <div key={i} className="row edit-row">
               <input className="input term" placeholder="Term" aria-label="Term" value={t.term} onChange={(e) => setTerms(terms.map((x, j) => (j === i ? { ...x, term: e.target.value } : x)))} />
-              <input className="input" placeholder="Student-friendly definition" aria-label="Definition" value={t.definition} onChange={(e) => setTerms(terms.map((x, j) => (j === i ? { ...x, definition: e.target.value } : x)))} />
+              <textarea className="input grow" rows={1} placeholder="Student-friendly definition" aria-label="Definition" value={t.definition} onChange={(e) => setTerms(terms.map((x, j) => (j === i ? { ...x, definition: e.target.value } : x)))} />
               <AiButton compact busy={aiRow === `t${i}`} label="Write the definition with AI" onClick={() => t.term.trim() ? define(i) : toast("Type the term first.", "err")} />
               <Button variant="ghost" size="sm" icon={X} aria-label="Remove term" onClick={() => setTerms(terms.filter((_, j) => j !== i))} />
             </div>
           ))}
         </Card>
         <Card className="stack">
-          <div className="row"><h3 className="serif" style={{ fontSize: 18 }}>Checkpoints</h3><span className="spacer" /><Button size="sm" icon={Plus} onClick={() => setCps([...cps, { prompt: "", required: true }])}>Add checkpoint</Button></div>
+          <div className="row wrap"><h3 className="serif" style={{ fontSize: 18 }}>Checkpoints</h3><span className="spacer" /><Button size="sm" icon={Plus} onClick={() => setCps([...cps, { prompt: "", required: true }])}>Add checkpoint</Button></div>
           <p className="hint">Students tick these off while reading. The review can&rsquo;t start until every required checkpoint is done.</p>
           {cps.map((c, i) => (
             <div key={i} className="row edit-row">
-              <input className="input" placeholder="Find two places where the pace speeds up." aria-label="Checkpoint" value={c.prompt} onChange={(e) => setCps(cps.map((x, j) => (j === i ? { ...x, prompt: e.target.value } : x)))} />
+              <textarea className="input grow" rows={1} placeholder="Find two places where the pace speeds up." aria-label="Checkpoint" value={c.prompt} onChange={(e) => setCps(cps.map((x, j) => (j === i ? { ...x, prompt: e.target.value } : x)))} />
               <AiButton compact busy={aiRow === `c${i}`} label={c.prompt.trim() ? "Complete the checkpoint with AI" : "Write a checkpoint with AI"} onClick={() => checkpoint(i)} />
               <label className="row hint req" style={{ gap: 8, whiteSpace: "nowrap" }}>Required <Switch label="Required" checked={c.required} onChange={(v) => setCps(cps.map((x, j) => (j === i ? { ...x, required: v } : x)))} /></label>
               <Button variant="ghost" size="sm" icon={X} aria-label="Remove checkpoint" onClick={() => setCps(cps.filter((_, j) => j !== i))} />

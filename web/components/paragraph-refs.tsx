@@ -8,6 +8,8 @@ import { useAnchorPos, useDismiss, useHoverOpen } from "./floating";
 import { richText } from "./rich-text";
 
 type Passage = { idx: number; text: string };
+// the size a student last stretched a pinned preview to, kept while the page is open so every preview reuses it
+let remembered: { w: number; h: number } | null = null;
 const REF = /\b(paragraphs?)\s+(\d+(?:\s*(?:,|and|&|or|-|–|to)\s*\d+)*)/gi;
 
 /** Paragraph numbers (1-based) named in a reference such as "1, 3 and 5" or "2-4". */
@@ -55,6 +57,8 @@ function Ref({ label, nums, passages, aid }: { label: string; nums: number[]; pa
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   const [big, setBig] = useState(false);
   const grow = useRef<{ x: number; y: number; w: number; h: number } | null>(null);
+  const before = useRef<{ size: { w: number; h: number } | null; pos: { left: number; top: number } } | null>(null);
+  const resize = (next: { w: number; h: number }) => { remembered = next; setSize(next); };
   const id = `ref-${aid}-${nums.join("-")}-${label.length}`;
 
   // a pinned pane stays open and can be dragged by its header anywhere in the window
@@ -83,8 +87,8 @@ function Ref({ label, nums, passages, aid }: { label: string; nums: number[]; pa
   const moveResize = (e: React.PointerEvent) => {
     if (!grow.current || !pos) return;
     const g = grow.current;
-    setSize({ w: Math.max(280, Math.min(g.w + e.clientX - g.x, window.innerWidth - pos.left - 4)),
-              h: Math.max(200, Math.min(g.h + e.clientY - g.y, window.innerHeight - pos.top - 4)) });
+    resize({ w: Math.max(280, Math.min(g.w + e.clientX - g.x, window.innerWidth - pos.left - 4)),
+             h: Math.max(200, Math.min(g.h + e.clientY - g.y, window.innerHeight - pos.top - 4)) });
     setBig(false);
   };
   const keyResize = (e: React.KeyboardEvent) => {
@@ -93,10 +97,23 @@ function Ref({ label, nums, passages, aid }: { label: string; nums: number[]; pa
     e.preventDefault();
     const r = pane.current.getBoundingClientRect(), top = topOf();
     setPos({ left: pos.left, top, up: false }); setBig(false);
-    setSize({ w: Math.max(280, Math.min(r.width + step[0], window.innerWidth - pos.left - 4)), h: Math.max(200, Math.min(r.height + step[1], window.innerHeight - top - 4)) });
+    resize({ w: Math.max(280, Math.min(r.width + step[0], window.innerWidth - pos.left - 4)), h: Math.max(200, Math.min(r.height + step[1], window.innerHeight - top - 4)) });
+  };
+  const fitRemembered = () => {
+    if (!remembered || !pos) return;
+    const top = topOf();
+    const w = Math.min(remembered.w, window.innerWidth - 8), h = Math.min(remembered.h, window.innerHeight - 8);
+    setSize({ w, h });
+    setPos({ left: Math.max(4, Math.min(pos.left, window.innerWidth - w - 4)), top: Math.max(4, Math.min(top, window.innerHeight - h - 4)), up: false });
   };
   const toggleBig = () => {
-    if (big) { setBig(false); setSize(null); return; }
+    if (big) {
+      // back to the size and place it had before Expand
+      const b = before.current; setBig(false); setSize(b?.size ?? null);
+      if (b) setPos({ left: b.pos.left, top: b.pos.top, up: false });
+      return;
+    }
+    if (pos) before.current = { size, pos: { left: pos.left, top: topOf() } };
     const w = Math.min(760, window.innerWidth - 16), h = Math.min(Math.round(window.innerHeight * 0.8), window.innerHeight - 16);
     setPinned(true); setBig(true); setSize({ w, h });
     setPos({ left: Math.round((window.innerWidth - w) / 2), top: Math.round((window.innerHeight - h) / 2), up: false });
@@ -120,7 +137,7 @@ function Ref({ label, nums, passages, aid }: { label: string; nums: number[]; pa
             <span className="label">{title}</span>
             <span className="spacer" />
             <button type="button" className="icon-btn" aria-pressed={pinned} aria-label={pinned ? "Unpin" : "Keep open and move"} title={pinned ? "Unpin" : "Keep open and move"}
-              onClick={() => { if (pinned) { setSize(null); setBig(false); } setPinned((v) => !v); }}>{pinned ? <PinOff size={14} /> : <Pin size={14} />}</button>
+              onClick={() => { if (pinned) { setSize(null); setBig(false); } else if (remembered) fitRemembered(); setPinned((v) => !v); }}>{pinned ? <PinOff size={14} /> : <Pin size={14} />}</button>
             <button type="button" className="icon-btn" aria-pressed={big} aria-label={big ? "Make smaller" : "Expand"} title={big ? "Make smaller" : "Expand"} onClick={toggleBig}>
               {big ? <Minimize2 size={14} /> : <Maximize2 size={14} />}</button>
             <button type="button" className="icon-btn" aria-label="Open in its own window" title="Open in its own window" onClick={popOut}><ExternalLink size={14} /></button>
