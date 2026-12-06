@@ -2,7 +2,7 @@
 import csv
 import io
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
@@ -203,14 +203,78 @@ def gradebook(class_id: str, sort: str = "name", user: User = Depends(teacher), 
     return sorted(gradebook_rows(db, k), key=SORTS.get(sort, SORTS["name"]))
 
 
+def csv_response(rows: list[dict], with_class: bool = False) -> StreamingResponse:
+    buf = io.StringIO(); w = csv.writer(buf)
+    w.writerow(["Student", "Completed", "Assignment", "Mode", "Grade", "Date"] + (["Class"] if with_class else []))
+    for r_ in rows:
+        w.writerow([r_["student"], "Yes" if r_["completed"] else "No", r_["assignment"], r_["mode"], r_["grade"] or "", r_["date"] or ""]
+                   + ([r_["class"]] if with_class else []))
+    return StreamingResponse(iter([buf.getvalue()]), media_type="text/csv", headers={"Content-Disposition": "attachment; filename=gradebook.csv"})
+
+
 @r.get("/classes/{class_id}/gradebook.csv")
 def gradebook_csv(class_id: str, sort: str = "name", user: User = Depends(teacher), db: Session = Depends(get_db)):
-    rows = gradebook(class_id, sort, user, db)
-    buf = io.StringIO(); w = csv.writer(buf)
-    w.writerow(["Student", "Completed", "Assignment", "Mode", "Grade", "Date"])
-    for r_ in rows:
-        w.writerow([r_["student"], "Yes" if r_["completed"] else "No", r_["assignment"], r_["mode"], r_["grade"] or "", r_["date"] or ""])
-    return StreamingResponse(iter([buf.getvalue()]), media_type="text/csv", headers={"Content-Disposition": "attachment; filename=gradebook.csv"})
+    return csv_response(gradebook(class_id, sort, user, db))
+
+
+# ---------------------------------------------------------------- one gradebook across all of a teacher's classes
+STATUS_GROUPS = {
+    "not_started": lambda r: r["status"] in ("not_started", "ready"),
+    "in_progress": lambda r: r["status"] == "active",
+    "needs_review": lambda r: r["needs_review"] or (r["status"] in ("submitted", "scored") and r["mode"] == "summative"),
+    "approved": lambda r: r["status"] == "approved",
+    "practice_done": lambda r: r["mode"] == "formative" and r["completed"],
+}
+
+
+def all_rows(db: Session, user: User, q: str, class_id: list[str], assignment_id: list[str], status: list[str], mode: list[str], sort: str) -> list[dict]:
+    """Rows from every class the teacher owns, narrowed by a search and by any number of values per filter.
+    Values inside one filter are OR-ed (two classes = either class); different filters are AND-ed."""
+    rows = []
+    for k in db.query(Klass).filter_by(teacher_id=user.id).all():
+        if class_id and k.id not in class_id:
+            continue
+        rows += [dict(r_, class_id=k.id, **{"class": k.name}) for r_ in gradebook_rows(db, k)]
+    words = q.lower().split()
+    if words:
+        rows = [r_ for r_ in rows if all(w in f"{r_['student']} {r_['assignment']} {r_['class']}".lower() for w in words)]
+    if assignment_id:
+        rows = [r_ for r_ in rows if r_["assignment_id"] in assignment_id]
+    if status:
+        rows = [r_ for r_ in rows if any(STATUS_GROUPS[x](r_) for x in status if x in STATUS_GROUPS)]
+    if mode:
+        rows = [r_ for r_ in rows if r_["mode"] in mode]
+    return sorted(rows, key=SORTS.get(sort, SORTS["name"]))
+
+
+@r.get("/gradebook")
+def gradebook_all(q: str = "", class_id: list[str] = Query([]), assignment_id: list[str] = Query([]), status: list[str] = Query([]),
+                  mode: list[str] = Query([]), sort: str = "name", user: User = Depends(teacher), db: Session = Depends(get_db)):
+    """US-32: the standalone gradebook. Search by student, assignment or class name; filter by several classes, assignments,
+    statuses and review types at once. `options` lists every class and assignment with its row count, so filter menus stay current."""
+    every = all_rows(db, user, "", [], [], [], [], sort)
+    rows = all_rows(db, user, q, class_id, assignment_id, status, mode, sort)
+    classes = {}
+    for r_ in every:
+        c = classes.setdefault(r_["class_id"], {"id": r_["class_id"], "name": r_["class"], "rows": 0}); c["rows"] += 1
+    for k in db.query(Klass).filter_by(teacher_id=user.id).all():  # a class with no published work still shows up as a filter
+        classes.setdefault(k.id, {"id": k.id, "name": k.name, "rows": 0})
+        classes[k.id]["archived"] = bool(k.archived)
+    assignments = {}
+    for r_ in every:
+        a = assignments.setdefault(r_["assignment_id"], {"id": r_["assignment_id"], "name": r_["assignment"], "class": r_["class"], "rows": 0}); a["rows"] += 1
+    statuses = [{"id": x, "rows": sum(1 for r_ in every if f(r_))} for x, f in STATUS_GROUPS.items()]
+    return {"rows": rows, "total": len(every),
+            "options": {"classes": sorted(classes.values(), key=lambda c: c["name"].lower()),
+                        "assignments": sorted(assignments.values(), key=lambda a: (a["class"].lower(), a["name"].lower())),
+                        "statuses": statuses}}
+
+
+@r.get("/gradebook.csv")
+def gradebook_all_csv(q: str = "", class_id: list[str] = Query([]), assignment_id: list[str] = Query([]), status: list[str] = Query([]),
+                      mode: list[str] = Query([]), sort: str = "name", user: User = Depends(teacher), db: Session = Depends(get_db)):
+    """The CSV holds exactly the rows on screen, in the same order (ST-27)."""
+    return csv_response(all_rows(db, user, q, class_id, assignment_id, status, mode, sort), with_class=True)
 
 
 @r.get("/assignments/{aid}/heatmap")

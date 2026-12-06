@@ -47,7 +47,7 @@ export default function ClassPage() {
       <motion.div key={tab} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}>
         {tab === "assignments" && <Assignments id={id} />}
         {tab === "roster" && <Roster id={id} />}
-        {tab === "gradebook" && <Gradebook id={id} />}
+        {tab === "gradebook" && <Gradebook classId={id} />}
         {tab === "settings" && <ClassSettings k={k} onSaved={reload} />}
       </motion.div>
       {proj && (
