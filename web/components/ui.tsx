@@ -1,6 +1,6 @@
 "use client";
-import { AnimatePresence, animate, motion, useInView } from "framer-motion";
-import { AlertTriangle, Check, CheckCircle2, Info, X } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import { AlertTriangle, Check, CheckCircle2, ChevronDown, Info, X } from "lucide-react";
 import React, { createContext, useCallback, useContext, useEffect, useId, useRef, useState } from "react";
 import { LEVELS } from "@/lib/api";
 
@@ -34,18 +34,8 @@ export function Button({ children, variant = "", size = "", loading = false, ico
 
 /* ------------------------------------------------------------------ counter */
 export function Counter({ value, decimals = 0 }: { value: number; decimals?: number }) {
-  const ref = useRef<HTMLSpanElement>(null);
-  const inView = useInView(ref, { once: true });
-  useEffect(() => {
-    if (!inView || !ref.current) return;
-    const c = animate(0, value, {
-      duration: 1.2,
-      ease: [0.2, 0.8, 0.2, 1],
-      onUpdate: (v) => ref.current && (ref.current.textContent = v.toFixed(decimals)),
-    });
-    return () => c.stop();
-  }, [value, inView, decimals]);
-  return <span ref={ref} className="tnum">0</span>;
+  // shown at its real value straight away: numbers that count up from 0 read as a loading glitch
+  return <span className="tnum">{value.toFixed(decimals)}</span>;
 }
 
 /* --------------------------------------------------------------------- ring */
@@ -275,5 +265,68 @@ export function Wyrm({ size = 36 }: { size?: number }) {
       <circle cx="35.5" cy="14.5" r="2.6" fill="url(#wg)" />
       <path d="M37 12.5l3-2.5M36.4 17l3.4 1.2" stroke="#d1424b" strokeWidth="1.6" strokeLinecap="round" />
     </svg>
+  );
+}
+
+/* --------------------------------------------------------- multi-select */
+export type MultiOption = { value: string; label: string; hint?: string; group?: string };
+
+/** A filter button that opens a checklist. Several values can be picked; the button shows how many are on. */
+export function MultiSelect({ label, options, value, onChange, icon: Icon, searchable }: {
+  label: string; options: MultiOption[]; value: string[]; onChange: (v: string[]) => void; icon?: any; searchable?: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const [q, setQ] = useState("");
+  const box = useRef<HTMLDivElement>(null);
+  const id = useId();
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: MouseEvent) => { if (box.current && !box.current.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    document.addEventListener("mousedown", away); document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("mousedown", away); document.removeEventListener("keydown", esc); };
+  }, [open]);
+  const shown = q.trim() ? options.filter((o) => `${o.label} ${o.group ?? ""}`.toLowerCase().includes(q.trim().toLowerCase())) : options;
+  // read the latest selection from a ref, so two quick toggles in a row both count
+  const latest = useRef(value); latest.current = value;
+  const toggle = (v: string) => {
+    const cur = latest.current;
+    const next = cur.includes(v) ? cur.filter((x) => x !== v) : [...cur, v];
+    latest.current = next; onChange(next);
+  };
+  let lastGroup: string | undefined;
+  return (
+    <div className="ms" ref={box}>
+      <button type="button" className={`btn sm ms-btn ${value.length ? "on" : ""}`} aria-haspopup="true" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
+        {Icon && <Icon />}{label}{value.length > 0 && <span className="ms-count tnum">{value.length}</span>}<ChevronDown className="ms-chev" />
+      </button>
+      {open && (
+        <div className="ms-pop" id={id} role="group" aria-label={label}>
+          {searchable && options.length > 6 && <input className="input ms-search" autoFocus placeholder={`Find ${label.toLowerCase()}`} aria-label={`Find ${label.toLowerCase()}`} value={q} onChange={(e) => setQ(e.target.value)} />}
+          <div className="ms-list">
+            {shown.map((o) => {
+              const head = o.group && o.group !== lastGroup ? <div className="ms-group">{o.group}</div> : null;
+              lastGroup = o.group;
+              return (
+                <React.Fragment key={o.value}>
+                  {head}
+                  <label className="ms-item">
+                    <input type="checkbox" className="sr-check" checked={value.includes(o.value)} onChange={() => toggle(o.value)} />
+                    <Checkbox checked={value.includes(o.value)} />
+                    <span className="ms-label">{o.label}</span>
+                    {o.hint && <span className="hint tnum">{o.hint}</span>}
+                  </label>
+                </React.Fragment>
+              );
+            })}
+            {!shown.length && <p className="hint" style={{ padding: 8 }}>No matches.</p>}
+          </div>
+          <div className="ms-foot">
+            <button type="button" className="linkish" onClick={() => onChange(options.map((o) => o.value))}>Select all</button>
+            <button type="button" className="linkish" onClick={() => onChange([])} disabled={!value.length}>Clear</button>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }

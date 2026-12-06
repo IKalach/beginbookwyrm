@@ -40,7 +40,7 @@ Last updated December 6, 2026.
   - Guardrails and the safety path.
   - Scoring with verbatim evidence.
   - Teacher override, approval and audit trail.
-  - Gradebook with CSV export.
+  - Gradebook with CSV export: one page across all classes, with search and multi-select filters for classes, assignments, status and type.
   - Heat map.
   - Grader calibration with weighted kappa.
   - Survey.
