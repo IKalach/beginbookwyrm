@@ -202,3 +202,16 @@ def test_ai_help_is_owner_only(api):
     other, _ = api.teacher("Mr. Other")
     assert api.call("POST", f"/assignments/{a['id']}/ai/draft", other, json={}).status_code == 404
     assert api.call("POST", f"/assignments/{a['id']}/ai/complete", other, json={"field": "outcome"}).status_code == 404
+
+
+def test_readings_keep_the_original_line_layout():
+    """Verse and plays keep their line breaks; prose wrapped to fit a column (as in Gutenberg files) is joined back into paragraphs."""
+    import textwrap
+    from app.routers.assignments import split_passages
+    prose = ("It is true that I had been very dreadfully nervous, but why will you say that I am mad? The disease had sharpened "
+             "my senses, not destroyed, not dulled them. Above all was the sense of hearing acute. I heard all things in the heaven.")
+    play = "THE PROLOGUE\n\n    Enter Chorus.\n\nCHORUS.\nTwo households, both alike in dignity,\nIn fair Verona, where we lay our scene,\nFrom ancient grudge break to new mutiny,"
+    out = split_passages("\n\n".join([textwrap.fill(prose, 70)] * 3 + [play]))
+    assert out[0] == prose                                   # wrapped prose is one flowing paragraph again
+    assert out[3] == "THE PROLOGUE\n\nEnter Chorus."        # headings stay together, on their own lines
+    assert out[4].startswith("CHORUS.\nTwo households, both alike in dignity,\nIn fair Verona")  # every verse line kept

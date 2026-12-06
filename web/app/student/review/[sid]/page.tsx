@@ -3,18 +3,27 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ArrowUp, BookOpen, Brain, CheckCircle2, ChevronDown, CircleHelp, ClipboardX, Flag, Hourglass, Lightbulb, Play, Send, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { api, initials } from "@/lib/api";
 import { useLoad } from "@/lib/hooks";
 import { useAuth, useCrumbs } from "@/components/shell";
 import { Badge, Button, Card, Modal, Ring, Seg, Skeleton, Wyrm, useToast } from "@/components/ui";
+import { ParagraphRefs } from "@/components/paragraph-refs";
 import { CONFIDENCE, MicButton, SpeakButton, confidenceLabel, useDictation, voiceSupported } from "@/components/think-aloud";
 
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
-function Reveal({ text, animate }: { text: string; animate: boolean }) {
-  if (!animate) return <>{text}</>;
+function Reveal({ text, animate, children }: { text: string; animate: boolean; children?: React.ReactNode }) {
   const words = text.split(" ");
+  // once the words have appeared, show the finished question (with its paragraph references)
+  const [done, setDone] = useState(!animate);
+  useEffect(() => {
+    if (!animate) { setDone(true); return; }
+    setDone(false);
+    const t = setTimeout(() => setDone(true), words.length * 12 + 260);
+    return () => clearTimeout(t);
+  }, [animate, text, words.length]);
+  if (done) return <>{children ?? text}</>;
   return (
     <motion.span initial="h" animate="s" variants={{ s: { transition: { staggerChildren: 0.012 } } }} aria-label={text}>
       {words.map((w, i) => (
@@ -32,6 +41,8 @@ export default function ReviewSession() {
   const router = useRouter();
   const toast = useToast();
   const { data: s, setData: setS, reload } = useLoad<any>(`/reviews/session/${sid}`);
+  // the reading itself (never outcomes or rubric), so a question's "paragraph 3" can show that paragraph
+  const { data: reading } = useLoad<any>(s?.assignment_id ? `/reader/${s.assignment_id}` : null);
   const [text, setText] = useState("");
   const [thinking, setThinking] = useState("");
   const [showThinking, setShowThinking] = useState(true);
@@ -186,7 +197,7 @@ export default function ReviewSession() {
               <motion.div key={i} className={`msg ${t.role === "ai" ? "ai" : "me"}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }}>
                 {t.role === "ai" ? <span className="who"><Wyrm size={20} /></span> : <span className="avatar" style={{ width: 32, height: 32, fontSize: 11 }}>{initials(user?.name ?? "")}</span>}
                 <div className="bubble">
-                  {t.role === "ai" ? <><Reveal text={t.text} animate={i === fresh} /><SpeakButton text={t.text} /></> : t.text}
+                  {t.role === "ai" ? <><Reveal text={t.text} animate={i === fresh}><ParagraphRefs text={t.text} passages={reading?.passages} aid={s.assignment_id} /></Reveal><SpeakButton text={t.text} /></> : t.text}
                   {t.role === "student" && (t.thinking || t.confidence != null) && (
                     <details className="thought">
                       <summary><Brain size={14} />Your thinking{t.confidence != null && <span className="thought-conf">{confidenceLabel(t.confidence)}</span>}</summary>
