@@ -118,7 +118,7 @@ def _nice_title(caps: str) -> str:
         elif i and w.lower() in SMALL:
             out.append(w.lower())
         else:
-            out.append("—".join(part[:1].upper() + part[1:].lower() for part in w.split("—")))
+            out.append(re.sub(r"[^\W\d_][\w’']*", lambda m: m.group(0)[:1].upper() + m.group(0)[1:].lower(), w))
     return " ".join(out)
 
 
