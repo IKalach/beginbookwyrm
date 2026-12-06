@@ -55,7 +55,7 @@ The handoff's tests used ST numbers that did not match the document. For example
 | ST-27 Sortable gradebook | US-32 | Columns, six sorts, CSV rows match the screen | None |
 | ST-28 Class outcome heat map | US-33 | Levels per cell, percentages match the hand count, cell links to the rating and evidence | Check cell shading |
 | ST-29 Role-based access control | US-35 | Students and teachers get 404 for every record that isn't theirs, across classes, assignments, sessions, gradebook, heat map, feedback | None |
-| ST-30 Student data protection | US-35 | Five students type their names and emails: none reach the prompt log; deletion plus 30 days purges transcripts and grades; plain-language data summary | TLS 1.2+ checker and encryption-at-rest settings on the host |
+| ST-30 Student data protection | US-35 | Five students type their names and emails: none reach the prompt log; a student's deletion request does nothing until the teacher confirms a parent or guardian agreed and approves (another teacher gets 404, a pending request never purges), then 30 days purges transcripts and grades; plain-language data summary | TLS 1.2+ checker and encryption-at-rest settings on the host |
 | ST-31 Accessibility conformance | US-36 | Accommodations reach the student; server timer for announcements | axe-core on every page, keyboard-only review, NVDA timer announcements, 4.5:1 contrast |
 | ST-32 Safety escalation | US-37 | 988 and counselor in the reply, teacher alert at once, excluded from automatic grading. Risk language in the think-aloud field also triggers it | None |
 | ST-33 Pilot feedback survey | US-38 | Survey after the first review on each assignment only, results aggregate with no names, skipping changes nothing | None |

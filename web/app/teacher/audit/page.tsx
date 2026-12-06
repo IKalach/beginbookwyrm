@@ -5,7 +5,8 @@ import { useLoad } from "@/lib/hooks";
 import { useCrumbs } from "@/components/shell";
 import { Card, Empty, PageHead, Skeleton } from "@/components/ui";
 
-const LABEL: Record<string, string> = { rating_override: "Changed a rating", grade_approved: "Approved a grade", attempt_reset: "Granted another attempt", outcome_new_version: "New outcome version" };
+const LABEL: Record<string, string> = { rating_override: "Changed a rating", grade_approved: "Approved a grade", attempt_reset: "Granted another attempt", outcome_new_version: "New outcome version",
+  deletion_requested: "Account deletion requested", deletion_approved: "Approved an account deletion", deletion_declined: "Declined an account deletion", deletion_cancelled: "Deletion request cancelled" };
 const show = (o: any) => (o && Object.keys(o).length ? Object.entries(o).map(([k, v]) => `${k.replace(/_/g, " ")}: ${v ?? "none"}`).join(", ") : "—");
 
 export default function Audit() {

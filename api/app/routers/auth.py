@@ -73,7 +73,7 @@ def register_student(body: Register, db: Session = Depends(get_db)):
 def login(body: Login, db: Session = Depends(get_db)):
     u = db.query(User).filter_by(email=body.email.lower()).first()
     generic = HTTPException(401, "That email and password don't match.")
-    if not u or u.deletion_requested_at:
+    if not u:
         raise generic
     if u.locked_until and clock.now() < clock.aware(u.locked_until):
         mins = int((clock.aware(u.locked_until) - clock.now()).total_seconds() // 60) + 1
@@ -85,6 +85,8 @@ def login(body: Login, db: Session = Depends(get_db)):
         db.commit()
         raise generic
     u.failed_logins = 0; u.locked_until = None; db.commit()
+    if u.deletion_requested_at:  # said only after the right password, so it never reveals whether an email has an account
+        raise HTTPException(403, "This account is being deleted, as approved by your teacher and parent or guardian. Ask your teacher if this is a mistake.")
     return issue(db, u)
 
 
