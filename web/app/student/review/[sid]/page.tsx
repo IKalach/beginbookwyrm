@@ -195,7 +195,10 @@ export default function ReviewSession() {
                 {t.role === "ai" ? <span className="who"><Wyrm size={20} /></span> : <span className="avatar" style={{ width: 32, height: 32, fontSize: 11 }}>{initials(user?.name ?? "")}</span>}
                 <div className="bubble">
                   {t.role === "ai" ? <><Reveal text={t.text} animate={i === fresh}><ParagraphRefs text={t.text} passages={reading?.passages} aid={s.assignment_id} /></Reveal><SpeakButton text={t.text} /></> : t.text}
-                  {t.role === "student" && (t.thinking || t.confidence != null) && (
+                  {t.role === "student" && !t.thinking && t.confidence != null && (
+                    <div className="thought"><span className="thought-conf">{confidenceLabel(t.confidence)}</span></div>
+                  )}
+                  {t.role === "student" && t.thinking && (
                     <details className="thought">
                       <summary><Brain size={14} />Your thinking{t.confidence != null && <span className="thought-conf">{confidenceLabel(t.confidence)}</span>}</summary>
                       {t.thinking && <p>{t.thinking}</p>}
