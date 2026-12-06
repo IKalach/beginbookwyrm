@@ -33,19 +33,19 @@ export function Button({ children, variant = "", size = "", loading = false, ico
 }
 
 /* ------------------------------------------------------------------ counter */
-export function Counter({ value, decimals = 0, from = 0 }: { value: number; decimals?: number; from?: number }) {
+export function Counter({ value, decimals = 0 }: { value: number; decimals?: number }) {
   const ref = useRef<HTMLSpanElement>(null);
   const inView = useInView(ref, { once: true });
   useEffect(() => {
     if (!inView || !ref.current) return;
-    const c = animate(Math.min(from, value), value, {
+    const c = animate(0, value, {
       duration: 1.2,
       ease: [0.2, 0.8, 0.2, 1],
       onUpdate: (v) => ref.current && (ref.current.textContent = v.toFixed(decimals)),
     });
     return () => c.stop();
   }, [value, inView, decimals]);
-  return <span ref={ref} className="tnum">{Math.min(from, value).toFixed(decimals)}</span>;
+  return <span ref={ref} className="tnum">0</span>;
 }
 
 /* --------------------------------------------------------------------- ring */

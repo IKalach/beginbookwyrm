@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { api, fmtDate, rel } from "@/lib/api";
 import { useLoad } from "@/lib/hooks";
 import { useAuth, useCrumbs } from "@/components/shell";
-import { Badge, Button, Card, Counter, Empty, PageHead, Skeleton, Stagger, StatusBadge, useToast } from "@/components/ui";
+import { Badge, Button, Card, Empty, PageHead, Skeleton, Stagger, StatusBadge, useToast } from "@/components/ui";
 
 function JoinCard({ onJoined, focus }: { onJoined: () => void; focus: boolean }) {
   const toast = useToast();
@@ -72,9 +72,9 @@ export default function StudentHome() {
   return (
     <>
       <PageHead title={<>Hi {user?.name.split(" ")[0]}, <em>{!data
-        // nothing is said about the count until it has loaded, and it counts up from 1 so it never reads "0 to read"
+        // nothing is said about the count until it has loaded; then the real number shows at once (no count-up)
         ? <span style={{ visibility: "hidden" }}>you&rsquo;re all caught up</span>
-        : todo.length ? <><Counter value={todo.length} from={1} /> to read</> : "you're all caught up"}</em></>}
+        : todo.length ? `${todo.length} to read` : "you're all caught up"}</em></>}
         sub="Read the text, tick off the checkpoints, then talk it through with Bookwyrm. It asks questions; it never gives answers." />
       <div className="split">
         <div className="stack" style={{ gap: 32 }}>
