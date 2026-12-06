@@ -16,22 +16,44 @@ const SAMPLE = [
 ];
 const PROMISES = ["Never gives away answers", "Evidence in the student's words", "Teacher approves every grade"];
 
-function Typed({ text, start, onDone }: { text: string; start: boolean; onDone?: () => void }) {
-  const [n, setN] = useState(0);
-  useEffect(() => {
-    if (!start) return;
-    if (n >= text.length) { onDone?.(); return; }
-    const t = setTimeout(() => setN((x) => x + 2), 18);
-    return () => clearTimeout(t);
-  }, [n, start, text, onDone]);
-  return <>{text.slice(0, n)}{n < text.length && start && <span style={{ opacity: 0.6 }}>|</span>}</>;
+// The sample plays once: Bookwyrm "types" (three dots), its question appears, then the student's reply comes in
+// one word at a time with dots after it. The last frame is exactly the static sample, and the box never changes size.
+function Dots() {
+  return <span className="preview-dots" aria-hidden><i /><i /><i /></span>;
 }
 
 function Preview() {
+  const reply = SAMPLE[1].text.split(" ");
+  const [stage, setStage] = useState<"typing" | "asked" | "done">("typing");
+  const [words, setWords] = useState(0);
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setStage("done"); setWords(reply.length); return; }
+    const t = setTimeout(() => setStage("asked"), 1400);
+    return () => clearTimeout(t);
+  }, [reply.length]);
+  useEffect(() => {
+    if (stage !== "asked") return;
+    if (words >= reply.length) { setStage("done"); return; }
+    const t = setTimeout(() => setWords((w) => w + 1), words === 0 ? 900 : 110);
+    return () => clearTimeout(t);
+  }, [stage, words, reply.length]);
+
   return (
-    <motion.div className="preview-chat" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.15 }}>
+    <motion.div className="preview-chat" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.15 }}
+      role="img" aria-label={`Sample conversation. Bookwyrm: ${SAMPLE[0].text} Student: ${SAMPLE[1].text}`}>
       <div className="preview-tag">Sample conversation, The Tell-Tale Heart</div>
-      {SAMPLE.map((m, i) => <p key={i} className={`preview-bubble ${m.who}`}>{m.text}</p>)}
+      {/* an invisible copy of the finished sample holds the size, so nothing below moves while it plays */}
+      <div className="preview-stack" aria-hidden>
+        <div className="preview-ghost">{SAMPLE.map((m, i) => <p key={i} className={`preview-bubble ${m.who}`}>{m.text}</p>)}</div>
+        <div className="preview-live">
+          {stage === "typing"
+            ? <p className="preview-bubble ai preview-wait"><Dots /></p>
+            : <motion.p className="preview-bubble ai" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.25 }}>{SAMPLE[0].text}</motion.p>}
+          {stage !== "typing" && words > 0 && (
+            <p className="preview-bubble me">{reply.slice(0, words).join(" ")}{stage !== "done" && <> <Dots /></>}</p>
+          )}
+        </div>
+      </div>
     </motion.div>
   );
 }
@@ -80,7 +102,7 @@ function Auth() {
           </div>
           <span className="hero-orb" aria-hidden /><span className="hero-ring one" aria-hidden /><span className="hero-ring two" aria-hidden />
           <div className="hero-copy">
-            <h1>Reading review that helps every student think deeper</h1>
+            <h1>Reading review that helps every student think deeper.</h1>
             <p className="lede">Students talk through the assigned reading in a short guided conversation. Teachers get clear, evidence-based ratings to review and approve.</p>
           </div>
           <Preview />
@@ -92,10 +114,10 @@ function Auth() {
             <Card className="auth-card" pad={false}>
               <div className="stack" style={{ gap: 24 }}>
                 <div>
-                  <h2>{mode === "in" ? "Welcome back" : "Create your account"}</h2>
-                  <p className="muted" style={{ marginTop: 8 }}>I am a</p>
+                  <h2>{mode === "in" ? "Welcome back!" : "Create your account"}</h2>
+                  <p className="muted" style={{ marginTop: 8 }}>I am a . . .</p>
                 </div>
-                <Seg label="Role" value={role} onChange={setRole} options={[{ value: "student", label: "Student", icon: <StudentIcon /> }, { value: "teacher", label: "Teacher", icon: <TeacherIcon /> }, { value: "other", label: "Other", icon: <OtherIcon /> }]} />
+                <div className="role-seg"><Seg label="Role" value={role} onChange={setRole} options={[{ value: "student", label: "Student", icon: <StudentIcon /> }, { value: "teacher", label: "Teacher", icon: <TeacherIcon /> }, { value: "other", label: "Other", icon: <OtherIcon /> }]} /></div>
                 <AnimatePresence mode="wait">
                   {role === "other" ? (
                     <motion.form key="other" onSubmit={submit} className="stack" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
