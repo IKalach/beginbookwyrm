@@ -503,6 +503,8 @@ a.card:hover, button.card:hover { transform: translateY(-3px); border-color: #f3
 .lib-list { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: var(--r-md); max-height: 360px; overflow: auto; }
 .lib-item { display: flex; align-items: center; gap: var(--s3); justify-content: space-between; padding: var(--s3) var(--s4); border-bottom: 1px solid var(--line); }
 .lib-item:last-child { border-bottom: 0; }
+.lib-head { position: sticky; top: 0; z-index: 1; padding: var(--s3) var(--s4); background: var(--sunken); border-bottom: 1px solid var(--line); }
+.lib-more { padding: var(--s3) var(--s4); }
 .lib-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .step.on.done b { background: var(--accent-grad); color: #fff; }
 

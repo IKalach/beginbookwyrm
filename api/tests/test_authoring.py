@@ -143,6 +143,39 @@ def test_search_falls_back_to_gutendex(api, monkeypatch):
     assert [(b["id"], b["author"]) for b in res] == [(77, "Jane Writer")]  # copyrighted entries left out
 
 
+def test_browse_shelves_without_a_title(api, fake_gutenberg):
+    """A teacher can see what the library has before knowing a title: shelves, most downloaded first."""
+    t, _ = api.teacher()
+    shelves = api.call("GET", "/library/topics", t).json()
+    assert shelves[0] == {"id": "popular", "label": "Most popular"} and any(s["id"] == "poetry" for s in shelves)
+    res = api.call("GET", "/library/browse?topic=popular", t).json()["results"]
+    assert [b["id"] for b in res] == [77, 78]
+    assert fake_gutenberg[-1] == (library.SEARCH, {"query": "l.en", "start_index": 1, "sort_order": "downloads"})
+    api.call("GET", "/library/browse?topic=poetry&page=2", t)
+    assert fake_gutenberg[-1] == (library.SEARCH, {"query": "s.Poetry l.en", "start_index": 26, "sort_order": "downloads"})
+    assert api.call("GET", "/library/browse?topic=nope", t).status_code == 422
+    s, _ = api.student()
+    assert api.call("GET", "/library/browse", s).status_code in (403, 404)
+
+
+def test_browse_falls_back_to_gutendex_topics(api, monkeypatch):
+    t, _ = api.teacher()
+    seen = []
+
+    def fake_get(url, params=None, **kw):
+        seen.append((url, params))
+        if url == library.SEARCH:
+            return Resp(200, content=b"<html>No results</html>")
+        if url == library.CATALOGUE:
+            return Resp(200, {"count": 1, "next": "x", "results": [
+                {"id": 1065, "title": "The Raven", "authors": [{"name": "Poe, Edgar Allan"}], "copyright": False, "formats": {"text/plain": "x"}}]})
+        return Resp(404)
+    monkeypatch.setattr(library.httpx, "get", fake_get)
+    res = api.call("GET", "/library/browse?topic=poetry", t).json()
+    assert [b["title"] for b in res["results"]] == ["The Raven"] and res["has_more"]
+    assert seen[-1] == (library.CATALOGUE, {"languages": "en", "page": 1, "topic": "Poetry"})
+
+
 def test_library_is_for_teachers_and_fails_politely(api, monkeypatch):
     s, _ = api.student()
     assert api.call("GET", "/library/search?q=poe", s).status_code in (403, 404)
