@@ -92,3 +92,10 @@ def test_review_uses_configured_transcriber_and_keeps_only_text(api, settings, m
     monkeypatch.setattr(tr, "get_transcriber", lambda: (_ for _ in ()).throw(tr.TranscriptionError("down")))
     r = api.call("POST", f"/reviews/session/{sid}/transcribe", s, data={"field": "answer"}, files={"audio": ("c.webm", b"x", "audio/webm")})
     assert r.status_code == 503 and "type instead" in r.json()["detail"]
+
+
+def test_gemini_answer_without_speech_gives_no_words():
+    from app.engine.providers import parse_transcript
+    assert parse_transcript('{"speech": false, "text": "So, um, the main character, like..."}') == {"text": "", "pauses": 0}
+    assert parse_transcript('```json\n{"speech": true, "text": "Um, he hears it [pause] so he is guilty."}\n```') == {"text": "Um, he hears it [pause] so he is guilty.", "pauses": 1}
+    assert parse_transcript("not json at all") == {"text": "", "pauses": 0}

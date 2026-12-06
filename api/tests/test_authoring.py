@@ -61,29 +61,33 @@ def test_word_file_upload(api):
     assert r.json()["passage_count"] >= 1
 
 
+SEARCH_HTML = """<html><body><ul class="results">
+<li class="booklink"><a class="link" href="/ebooks/77" accesskey="1"><span class="cell leftcell with-cover"><img class="cover-thumb" src="x.jpg"></span>
+<span class="cell content"><span class="title">A Test Book</span><span class="subtitle">Jane Writer</span><span class="extra">1,234 downloads</span></span></a></li>
+<li class="booklink"><a class="link" href="/ebooks/78"><span class="cell content"><span class="title">Tales &amp; Poems</span><span class="extra">9 downloads</span></span></a></li>
+</ul></body></html>"""
+
+
+class Resp:
+    def __init__(self, status, payload=None, content=b""):
+        self.status_code, self._payload, self.content = status, payload, content
+
+    def json(self):
+        return self._payload
+
+
 @pytest.fixture
 def fake_gutenberg(monkeypatch):
     calls = []
 
-    class Resp:
-        def __init__(self, status, payload=None, content=b""):
-            self.status_code, self._payload, self.content = status, payload, content
-
-        def json(self):
-            return self._payload
-
     def fake_get(url, params=None, **kw):
         calls.append((url, params))
-        if url == library.CATALOGUE:
-            return Resp(200, {"count": 2, "next": None, "results": [
-                {"id": 77, "title": "A Test Book", "authors": [{"name": "Writer, Jane"}], "subjects": ["Fiction"], "languages": ["en"],
-                 "copyright": False, "download_count": 9, "formats": {"text/plain; charset=utf-8": "https://example.test/77.txt"}},
-                {"id": 78, "title": "Still in copyright", "authors": [], "copyright": True, "formats": {"text/plain": "x"}}]})
-        if url == f"{library.CATALOGUE}77":
-            return Resp(200, {"id": 77, "title": "A Test Book", "authors": [{"name": "Writer, Jane"}], "copyright": False,
-                              "formats": {"text/plain; charset=utf-8": "https://example.test/77.txt"}})
-        if url == "https://example.test/77.txt":
-            return Resp(200, content=GUTENBERG_RAW.encode())
+        if url == library.SEARCH:
+            return Resp(200, content=SEARCH_HTML.encode())
+        if url == library.TEXT_URL.format(id=77):
+            return Resp(200, content=("Title: A Test Book\nAuthor: Jane Writer\n\n" + GUTENBERG_RAW).encode())
+        if url == library.TEXT_URL.format(id=99):
+            return Resp(200, content=b"This is a COPYRIGHTED Project Gutenberg eBook. " + GUTENBERG_RAW.encode())
         return Resp(404)
 
     library._cache.clear()
@@ -96,18 +100,38 @@ def test_gutenberg_search_and_book(api, fake_gutenberg):
     r = api.call("GET", "/library/search?q=test", t)
     assert r.status_code == 200, r.text
     res = r.json()["results"]
-    assert [b["id"] for b in res] == [77]  # copyrighted books are left out
-    assert res[0]["author"] == "Jane Writer"
-    # only the search words leave the server
-    assert fake_gutenberg[0][1]["search"] == "test"
+    assert [(b["id"], b["title"], b["author"]) for b in res] == [(77, "A Test Book", "Jane Writer"), (78, "Tales & Poems", "")]
+    assert res[0]["downloads"] == 1234
+    # only the search words leave the server, and only to gutenberg.org
+    assert fake_gutenberg[0] == (library.SEARCH, {"query": "test", "start_index": 1})
 
     book = api.call("GET", "/library/books/77", t).json()
+    assert (book["title"], book["author"]) == ("A Test Book", "Jane Writer")
     assert "START OF THE PROJECT" not in book["text"] and "Licence text" not in book["text"] and "Produced by" not in book["text"]
     assert [c["title"] for c in book["chapters"]] == ["CHAPTER I. The Road", "CHAPTER II. The Village"]
     ch = book["chapters"][1]
     part = book["text"][ch["start"]:ch["end"]]
     r = api.call("POST", f"/classes/{k['id']}/assignments/text", t, json={"title": "A Test Book: Chapter II", "author": book["author"], "text": part, "text_type": "chapter"})
     assert r.status_code == 200, r.text
+    r = api.call("GET", "/library/books/99", t)
+    assert r.status_code == 422 and "copyright" in r.json()["detail"]
+
+
+def test_search_falls_back_to_gutendex(api, monkeypatch):
+    t, _ = api.teacher()
+
+    def fake_get(url, params=None, **kw):
+        if url == library.SEARCH:
+            return Resp(503)
+        if url == library.CATALOGUE:
+            return Resp(200, {"count": 2, "next": None, "results": [
+                {"id": 77, "title": "A Test Book", "authors": [{"name": "Writer, Jane"}], "copyright": False,
+                 "formats": {"text/plain; charset=utf-8": "https://example.test/77.txt"}},
+                {"id": 78, "title": "Still in copyright", "authors": [], "copyright": True, "formats": {"text/plain": "x"}}]})
+        return Resp(404)
+    monkeypatch.setattr(library.httpx, "get", fake_get)
+    res = api.call("GET", "/library/search?q=test", t).json()["results"]
+    assert [(b["id"], b["author"]) for b in res] == [(77, "Jane Writer")]  # copyrighted entries left out
 
 
 def test_library_is_for_teachers_and_fails_politely(api, monkeypatch):

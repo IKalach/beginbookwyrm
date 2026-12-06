@@ -4,7 +4,7 @@ This file maps every system test case in the Part 3 Verification document (`docs
 
 - **Automated** tests live in `api/tests/test_verification.py`, one test per case, named after the document (`test_st07_assignment_from_an_uploaded_text`). Each docstring names the story and acceptance criteria it traces to.
 - **Manual** steps are the ones that need a person, a phone camera, a screen reader or the staging host. They are listed below with how to run them.
-- Every automated test uses the offline mock model. Run them with `cd api && pytest -q` (56 tests, about a minute).
+- Every automated test uses the offline mock model. Run them with `cd api && pytest -q` (58 tests, about a minute).
 
 ## Numbering fix
 

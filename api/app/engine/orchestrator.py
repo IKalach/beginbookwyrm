@@ -23,7 +23,7 @@ def retrieve(a: Assignment, query: str, k: int = 2) -> list[dict]:
     q = set(words(query))
     scored = sorted(((len(q & set(words(p.text))), -p.idx, p) for p in a.passages), reverse=True)
     top = [p for s, _, p in scored[:k]] or a.passages[:k]
-    return [{"id": p.idx, "text": p.text[:1200]} for p in top]
+    return [{"id": p.idx, "paragraph": p.idx + 1, "text": p.text[:1200]} for p in top]
 
 
 def remaining_seconds(s: ReviewSession) -> int | None:

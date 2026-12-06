@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { token } from "@/lib/api";
 
 type RecState = "idle" | "recording" | "transcribing";
+const SILENCE_RMS = 0.02; // quieter than this for the whole clip counts as no speech
 
 function pickMime(): string {
   if (typeof MediaRecorder === "undefined") return "";
@@ -24,6 +25,8 @@ export function useDictation(sid: string, maxSeconds: number, onText: (field: "a
   const rec = useRef<MediaRecorder | null>(null);
   const chunks = useRef<Blob[]>([]);
   const startedAt = useRef(0);
+  const peak = useRef(0);       // loudest moment of the clip, 0 to 1
+  const meter = useRef<{ ctx: AudioContext; timer: number } | null>(null);
 
   const stop = useCallback(() => { if (rec.current?.state === "recording") rec.current.stop(); }, []);
 
@@ -51,8 +54,28 @@ export function useDictation(sid: string, maxSeconds: number, onText: (field: "a
       const r = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
       chunks.current = [];
       r.ondataavailable = (e) => { if (e.data.size) chunks.current.push(e.data); };
+      // level meter: a clip with no speech is not sent, because a model asked to transcribe silence can invent words
+      peak.current = 0;
+      try {
+        const ctx = new AudioContext();
+        const an = ctx.createAnalyser(); an.fftSize = 1024;
+        ctx.createMediaStreamSource(stream).connect(an);
+        const buf = new Float32Array(an.fftSize);
+        const timer = window.setInterval(() => {
+          an.getFloatTimeDomainData(buf);
+          let sum = 0; for (const v of buf) sum += v * v;
+          peak.current = Math.max(peak.current, Math.sqrt(sum / buf.length));
+        }, 100);
+        meter.current = { ctx, timer };
+      } catch { peak.current = 1; }  // no meter available: let the server decide
       r.onstop = () => {
         stream.getTracks().forEach((t) => t.stop());
+        if (meter.current) { clearInterval(meter.current.timer); meter.current.ctx.close().catch(() => {}); meter.current = null; }
+        if (peak.current < SILENCE_RMS) {
+          setState("idle"); setField(null); setElapsed(0);
+          onError("We didn't hear anything. Check that the right microphone is on, then try again, or type instead.");
+          return;
+        }
         const blob = new Blob(chunks.current, { type: (r.mimeType || mime || "audio/webm").split(";")[0] });
         const seconds = (Date.now() - startedAt.current) / 1000;
         if (blob.size) upload(blob, f, seconds); else { setState("idle"); setField(null); }

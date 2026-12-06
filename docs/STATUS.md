@@ -6,7 +6,9 @@ Last updated December 6, 2026.
 
 - **Voice transcription service.** `engine/transcribe.py` picks the service from `api/.env` only. The default is Gemini Flash-Lite (`GEMINI_TRANSCRIBE_MODEL`), the cheapest option, needing no second account. Deepgram nova-3 is used if `DEEPGRAM_API_KEY` is set, with filler words kept, `[pause]` rebuilt from word timings, and `mip_opt_out=true`. Tests stub both.
 - **Key check.** `python scripts/check_ai.py` sends one sample turn to the AI model and one second of silence to the transcriber, and lists the Gemini models the key can use when a model name is wrong. It never prints a key.
-- **Still to do by a person:** put the keys in `api/.env`, run the check, then do one real review by voice and confirm the transcript keeps "um" and pauses.
+- **Checked on a teacher's PC with a real Gemini key (December 6):** the key check passed, a spoken clip came back word for word with "um", "uh, no, wait" and a `[pause]`, a real review got grounded follow-up questions, and AI drafting returned Bloom-tagged outcomes in about 10 s.
+- **Fixed after that check:** Gemini invented words for a silent clip, so the browser now measures the microphone level and doesn't send a silent clip, and Gemini must answer `{"speech": false}` for silence or noise. Gutendex didn't answer, so the library now searches gutenberg.org directly (Gutendex is only a fallback) and reads title and author from the text file. The AI said "passage 0"; passages now carry the paragraph number students see. Autocomplete dropped the teacher's topic; the prompt now keeps it. Classes can have no set meeting time.
+- **Known:** ST-18 (30 students at once) hits "database is locked" on SQLite on Windows; use PostgreSQL (`docker compose up`) for load.
 
 ## New on this branch (December 6): easier assignment building
 
@@ -39,7 +41,7 @@ Last updated December 6, 2026.
   - Grader calibration with weighted kappa.
   - Survey.
   - Privacy summary and deletion requests.
-- **Tests:** `pytest -q` runs 56 tests against the offline mock model, all passing: every Part 3 test case ST-01 to ST-34 plus ST-35, the think-aloud tests and the authoring tests. Steps that need a person are listed in `docs/VERIFICATION.md`.
+- **Tests:** `pytest -q` runs 58 tests against the offline mock model, all passing: every Part 3 test case ST-01 to ST-34 plus ST-35, the think-aloud tests and the authoring tests. Steps that need a person are listed in `docs/VERIFICATION.md`.
 - **Frontend** (Next.js): every teacher and student screen is wired to the real API.
   - Sign-in.
   - Teacher overview, classes, class page (assignments, roster with accommodations, gradebook, settings), the five-step assignment builder, assignment page (submissions, heat map, calibration, survey), grading review, safety alerts and audit trail.
