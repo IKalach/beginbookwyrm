@@ -64,7 +64,8 @@ Records a user may not see return **404**, never 403, so the response never conf
 | POST | `/reviews/{aid}/ready` | Ready |
 | GET | `/reviews/session/{sid}` | Get Session |
 | POST | `/reviews/session/{sid}/start` | Start |
-| POST | `/reviews/session/{sid}/turn` | Turn |
+| POST | `/reviews/session/{sid}/turn` | Send one answer. Body: `text`, optional `thinking` (think-aloud), `confidence` (0-100), `dont_know`, `input_mode` (typed, voice, mixed), `typed_seconds` |
+| POST | `/reviews/session/{sid}/transcribe` | Multipart `audio` clip (WebM, OGG, MP4, WAV; 3 min, 8 MB), `field` (answer or thinking), `seconds`. Returns a word-for-word transcript for the student to confirm. The audio is not stored |
 | POST | `/reviews/session/{sid}/event` | Event |
 | POST | `/reviews/session/{sid}/submit` | Submit |
 | POST | `/surveys/{aid}` | Survey |

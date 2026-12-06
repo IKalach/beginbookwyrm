@@ -28,6 +28,11 @@ class Settings(BaseSettings):
     fast_answer_chars: int = 400
     fast_answer_seconds: float = 20.0
 
+    # Think-aloud voice input: a clip is sent to the AI provider only to be transcribed, then discarded
+    voice_input_enabled: bool = True
+    max_voice_seconds: int = 180
+    max_voice_mb: float = 8.0
+
 
 @lru_cache
 def get_settings() -> Settings:

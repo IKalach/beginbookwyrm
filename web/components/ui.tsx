@@ -103,10 +103,15 @@ export function Level({ level, showName = true }: { level: number | null | undef
 
 /* ------------------------------------------------------------------ inputs */
 export function Field({ label, hint, error, children }: any) {
+  // ties the label to its input (WCAG 1.3.1 / 4.1.2, ST-31) unless the input already has an id
+  const auto = useId();
+  const only = React.isValidElement(children) ? (children as React.ReactElement<any>) : null;
+  const id = only?.props?.id ?? auto;
+  const child = only && !only.props.id ? React.cloneElement(only, { id }) : children;
   return (
     <div className="field">
-      {label && <label>{label}</label>}
-      {children}
+      {label && <label htmlFor={only ? id : undefined}>{label}</label>}
+      {child}
       {error ? <span className="error-text">{error}</span> : hint ? <span className="hint">{hint}</span> : null}
     </div>
   );

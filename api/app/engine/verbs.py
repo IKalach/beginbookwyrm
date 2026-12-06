@@ -49,6 +49,7 @@ READING_GUIDES = {
     "article": {"before": "Read the headline and first paragraph to find the main claim.", "during": "Underline the evidence the author gives for each point.", "after": "Decide whether the evidence supports the claim, and why."},
     "speech": {"before": "Find out who gave the speech, when, and to whom.", "during": "Mark repeated phrases and appeals to emotion, logic, or values.", "after": "Name the speaker's goal and the strongest line that serves it."},
     "primary source": {"before": "Identify the author, date, and purpose of the document.", "during": "Note what the author takes for granted and who is left out.", "after": "Compare the document with what you know about the period."},
+    "chapter": {"before": "Recall where the last chapter left off and who was involved.", "during": "Note what changes for each character and what new problem appears.", "after": "Say how this chapter moves the whole story forward."},
     "book": {"before": "Look over the cover, back text, and table of contents.", "during": "Keep a short list of key events and characters per chapter.", "after": "Connect the ending to a theme that runs through the book."},
 }
 

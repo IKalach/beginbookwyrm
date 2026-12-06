@@ -1,0 +1,125 @@
+"use client";
+/* Think-aloud helpers for the review conversation: dictation (record, then a verbatim transcript from the server),
+   a self-rated confidence picker, and read-aloud for the AI's questions. The idea of a separate "thinking" channel,
+   read as the main evidence of how a student reasons, comes from LearnHarness (github.com/amosblomqvist/learnharness). */
+import { Loader2, Mic, Square, Volume2 } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { token } from "@/lib/api";
+
+type RecState = "idle" | "recording" | "transcribing";
+
+function pickMime(): string {
+  if (typeof MediaRecorder === "undefined") return "";
+  for (const m of ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus", "audio/mp4"]) if (MediaRecorder.isTypeSupported(m)) return m;
+  return "";
+}
+
+export const voiceSupported = () => typeof window !== "undefined" && !!navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== "undefined";
+
+/** Records one clip at a time and returns the server's verbatim transcript (fillers, restarts and pauses kept). The audio is never kept. */
+export function useDictation(sid: string, maxSeconds: number, onText: (field: "answer" | "thinking", text: string) => void, onError: (msg: string) => void) {
+  const [state, setState] = useState<RecState>("idle");
+  const [field, setField] = useState<"answer" | "thinking" | null>(null);
+  const [elapsed, setElapsed] = useState(0);
+  const rec = useRef<MediaRecorder | null>(null);
+  const chunks = useRef<Blob[]>([]);
+  const startedAt = useRef(0);
+
+  const stop = useCallback(() => { if (rec.current?.state === "recording") rec.current.stop(); }, []);
+
+  const upload = useCallback(async (blob: Blob, f: "answer" | "thinking", seconds: number) => {
+    setState("transcribing");
+    try {
+      const form = new FormData();
+      form.append("audio", blob, `clip.${blob.type.includes("mp4") ? "m4a" : blob.type.includes("ogg") ? "ogg" : "webm"}`);
+      form.append("field", f);
+      form.append("seconds", String(Math.round(seconds * 10) / 10));
+      const t = token.get();
+      const res = await fetch(`/api/reviews/session/${sid}/transcribe`, { method: "POST", body: form, headers: t ? { Authorization: `Bearer ${t}` } : {} });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(typeof data?.detail === "string" ? data.detail : "We couldn't transcribe that clip. Try again, or type instead.");
+      if (data.text) onText(f, data.text);
+      else onError("We didn't catch anything. Try again a little closer to the microphone.");
+    } catch (e: any) { onError(e.message); } finally { setState("idle"); setField(null); setElapsed(0); }
+  }, [sid, onText, onError]);
+
+  const start = useCallback(async (f: "answer" | "thinking") => {
+    if (state !== "idle") return;
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mime = pickMime();
+      const r = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+      chunks.current = [];
+      r.ondataavailable = (e) => { if (e.data.size) chunks.current.push(e.data); };
+      r.onstop = () => {
+        stream.getTracks().forEach((t) => t.stop());
+        const blob = new Blob(chunks.current, { type: (r.mimeType || mime || "audio/webm").split(";")[0] });
+        const seconds = (Date.now() - startedAt.current) / 1000;
+        if (blob.size) upload(blob, f, seconds); else { setState("idle"); setField(null); }
+      };
+      rec.current = r; startedAt.current = Date.now();
+      r.start(1000);
+      setField(f); setState("recording"); setElapsed(0);
+    } catch {
+      onError("Bookwyrm can't use your microphone. Allow it in your browser, or type instead.");
+    }
+  }, [state, upload, onError]);
+
+  useEffect(() => {
+    if (state !== "recording") return;
+    const t = setInterval(() => {
+      const s = Math.floor((Date.now() - startedAt.current) / 1000);
+      setElapsed(s);
+      if (s >= maxSeconds) stop();
+    }, 250);
+    return () => clearInterval(t);
+  }, [state, maxSeconds, stop]);
+
+  useEffect(() => () => { if (rec.current?.state === "recording") rec.current.stop(); }, []);
+  return { state, field, elapsed, start, stop };
+}
+
+export function MicButton({ active, busy, disabled, onStart, onStop, label, elapsed }: { active: boolean; busy: boolean; disabled?: boolean; onStart: () => void; onStop: () => void; label: string; elapsed: number }) {
+  const mm = `${Math.floor(elapsed / 60)}:${String(elapsed % 60).padStart(2, "0")}`;
+  return (
+    <button type="button" className={`mic-btn ${active ? "on" : ""}`} aria-pressed={active} disabled={disabled || busy}
+      aria-label={active ? `Stop recording (${mm})` : busy ? "Transcribing" : label} title={active ? "Stop and transcribe" : label}
+      onClick={active ? onStop : onStart}>
+      {busy ? <Loader2 className="spin" /> : active ? <Square /> : <Mic />}
+      {active && <span className="tnum">{mm}</span>}
+    </button>
+  );
+}
+
+export const CONFIDENCE = [
+  { value: "25", label: "Guessing" },
+  { value: "50", label: "Unsure" },
+  { value: "75", label: "Fairly sure" },
+  { value: "95", label: "Sure" },
+];
+export const confidenceLabel = (c?: number | null) => (c == null ? null : CONFIDENCE.reduce((best, o) => (Math.abs(+o.value - c) < Math.abs(+best.value - c) ? o : best)).label);
+
+export function speak(text: string) {
+  if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text); u.rate = 0.95;
+  window.speechSynthesis.speak(u);
+}
+
+/** Reads an AI question aloud with the browser's own voice (nothing leaves the device). */
+export function SpeakButton({ text }: { text: string }) {
+  const [on, setOn] = useState(false);
+  if (typeof window === "undefined" || !("speechSynthesis" in window)) return null;
+  const speak = () => {
+    window.speechSynthesis.cancel();
+    if (on) { setOn(false); return; }
+    const u = new SpeechSynthesisUtterance(text);
+    u.rate = 0.95; u.onend = () => setOn(false); u.onerror = () => setOn(false);
+    setOn(true); window.speechSynthesis.speak(u);
+  };
+  return (
+    <button type="button" className="speak-btn" onClick={speak} aria-label={on ? "Stop reading aloud" : "Read this question aloud"} aria-pressed={on}>
+      <Volume2 />
+    </button>
+  );
+}

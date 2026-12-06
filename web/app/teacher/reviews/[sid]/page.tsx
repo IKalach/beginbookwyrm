@@ -1,12 +1,15 @@
 "use client";
 import { AnimatePresence, motion } from "framer-motion";
-import { AlertTriangle, BadgeCheck, Bot, ClipboardPaste, EyeOff, Info, RotateCcw, Save, ShieldAlert, Zap } from "lucide-react";
+import { AlertTriangle, BadgeCheck, Bot, Brain, ClipboardPaste, EyeOff, Info, Mic, RotateCcw, Save, ShieldAlert, Zap } from "lucide-react";
 import { useParams } from "next/navigation";
 import { useMemo, useRef, useState } from "react";
 import { LEVELS, api, fmtDate, initials } from "@/lib/api";
 import { useLoad } from "@/lib/hooks";
 import { useCrumbs } from "@/components/shell";
 import { Badge, Button, Card, Level, Modal, PageHead, Ring, Skeleton, StatusBadge, Wyrm, useToast } from "@/components/ui";
+import { confidenceLabel } from "@/components/think-aloud";
+
+const MOVE: Record<string, string> = { raise: "raised the difficulty", narrow: "narrowed to a smaller question", press: "asked for evidence", clarify: "asked what they meant" };
 
 const EVENT: Record<string, [any, string]> = {
   paste_blocked: [ClipboardPaste, "Paste blocked"], tab_switch: [EyeOff, "Left the review tab"], fast_long_answer: [Zap, "Long answer typed very fast"],
@@ -73,14 +76,49 @@ export default function Review() {
                 <div key={i} data-turn className={`msg ${t.role === "ai" ? "ai" : "me"}`} style={{ maxWidth: "88%" }}>
                   {t.role === "ai" ? <span className="who"><Wyrm size={20} /></span> : <span className="avatar" style={{ width: 32, height: 32, fontSize: 11 }}>{initials(r.student.name)}</span>}
                   <div>
-                    <div className="bubble">{t.role === "student" ? highlight(t.text) : t.text}</div>
+                    <div className="bubble">
+                      {t.role === "student" ? highlight(t.text) : t.text}
+                      {t.role === "student" && t.thinking && (
+                        <div className="thought"><span className="row" style={{ gap: 4, fontWeight: 600 }}><Brain size={14} />Thinking out loud</span><p>{highlight(t.thinking)}</p></div>
+                      )}
+                      {t.role === "student" && t.voice?.length > 0 && (
+                        <details className="thought">
+                          <summary><Mic size={14} />What they said ({t.voice.length} {t.voice.length === 1 ? "clip" : "clips"}, word for word)</summary>
+                          {t.voice.map((v: any, j: number) => <p key={j}><span className="faint">{v.field === "answer" ? "Answer" : "Thinking"}, {Math.round(v.seconds)} s{v.pauses ? `, ${v.pauses} long ${v.pauses === 1 ? "pause" : "pauses"}` : ""}:</span> {v.transcript}</p>)}
+                        </details>
+                      )}
+                    </div>
+                    {t.role === "student" && (t.confidence != null || t.dont_know || t.input_mode !== "typed") && (
+                      <div className="msg-flag row" style={{ gap: 6, justifyContent: "flex-end" }}>
+                        {t.dont_know && <Badge tone="sky">Said they don&rsquo;t know yet</Badge>}
+                        {t.confidence != null && <Badge>Self-rated: {confidenceLabel(t.confidence)}</Badge>}
+                        {t.input_mode && t.input_mode !== "typed" && <Badge>{t.input_mode === "voice" ? "Spoken" : "Spoken and typed"}</Badge>}
+                      </div>
+                    )}
                     {t.flags?.category && t.flags.category !== "on_topic" && <div className="msg-flag"><Badge tone="coral">{EVENT[t.flags.category]?.[1] ?? t.flags.category}</Badge></div>}
-                    {t.role === "ai" && t.flags?.outcome_idx != null && <div className="msg-flag hint">Probing outcome {t.flags.outcome_idx + 1}{t.flags.passages?.length ? `, paragraph ${t.flags.passages.map((p: number) => p + 1).join(", ")}` : ""}</div>}
+                    {t.role === "ai" && t.flags?.outcome_idx != null && <div className="msg-flag hint">Probing outcome {t.flags.outcome_idx + 1}{t.flags.passages?.length ? `, paragraph ${t.flags.passages.map((p: number) => p + 1).join(", ")}` : ""}{t.flags.move && MOVE[t.flags.move] ? `. Bookwyrm ${MOVE[t.flags.move]}.` : ""}</div>}
                   </div>
                 </div>
               ))}
             </div>
           </Card>
+          {r.learner_model?.length > 0 && (
+            <Card className="stack">
+              <div className="row"><h3 className="serif" style={{ fontSize: 17 }}>How they reasoned</h3><span className="spacer" /><span className="hint">Built from their answers and thinking during the review. Context only, never a grade.</span></div>
+              {r.learner_model.map((m: any) => (
+                <div key={m.outcome_idx} className="stack-sm" style={{ paddingTop: 8, borderTop: "1px solid var(--line)" }}>
+                  <b style={{ fontSize: 14 }}>Outcome {m.outcome_idx + 1}: <span className="muted" style={{ fontWeight: 400 }}>{m.outcome}</span></b>
+                  <dl className="lm-list">
+                    {m.reasons_from.length > 0 && <div><dt>Reasons from</dt><dd>{m.reasons_from.join("; ")}</dd></div>}
+                    {m.ran_out.length > 0 && <div><dt>Where reasoning ran out</dt><dd>{m.ran_out.join("; ")}</dd></div>}
+                    {m.misconceptions.length > 0 && <div><dt>Possible misconceptions</dt><dd>{m.misconceptions.join("; ")}</dd></div>}
+                    {m.gaps.length > 0 && <div><dt>Gaps they named</dt><dd>{m.gaps.join("; ")}</dd></div>}
+                    {m.confidence.length > 0 && <div><dt>Self-rated confidence over the review</dt><dd>{m.confidence.map((c: number) => confidenceLabel(c)).join(" → ")}</dd></div>}
+                  </dl>
+                </div>
+              ))}
+            </Card>
+          )}
           <Card className="stack">
             <div className="row"><h3 className="serif" style={{ fontSize: 17 }}>Integrity signals</h3><span className="spacer" /><span className="hint">{r.note}</span></div>
             {r.integrity.length === 0 ? <p className="muted" style={{ fontSize: 14 }}>Nothing unusual during this review.</p> : (

@@ -60,6 +60,17 @@ def classify(text: str) -> str:
     return "on_topic"
 
 
+def classify_with_thinking(answer: str, thinking: str = "") -> str:
+    """Classify a turn that has a think-aloud part. Safety and manipulation are checked in both channels.
+    Answer requests and off-topic remarks are only checked in the answer: wondering "what does that line mean?"
+    while thinking out loud is reasoning, not a request for the answer."""
+    if thinking.strip():
+        both = classify(f"{answer}\n{thinking}")
+        if both in ("safety", "manipulation"):
+            return both
+    return classify(answer)
+
+
 def looks_like_answer(question: str, passages: list[str]) -> bool:
     """Output check: block a reply that copies long stretches of the text or reads like a model answer."""
     q = question.lower()

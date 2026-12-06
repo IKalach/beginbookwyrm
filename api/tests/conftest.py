@@ -100,3 +100,46 @@ ANSWERS = [
 @pytest.fixture
 def api():
     return Api()
+
+
+def setup_class_with_student(api, **kw):
+    t, _ = api.teacher(); k = api.klass(t)
+    s, su = api.student()
+    assert api.join(s, k["join_code"]).status_code == 200
+    a = api.assignment(t, k["id"], **kw)
+    return t, k, s, su, a
+
+
+def start_review(api, s, aid):
+    api.read_all(s, aid)
+    sess = api.call("POST", f"/reviews/{aid}/ready", s).json()
+    api.call("POST", f"/reviews/session/{sess['id']}/start", s)
+    return sess["id"]
+
+
+def finish_review(api, s, aid, answers=None):
+    api.read_all(s, aid)
+    sid = api.run_review(s, aid, answers)
+    r = api.call("POST", f"/reviews/session/{sid}/submit", s)
+    assert r.status_code == 200, r.text
+    return sid
+
+
+def text_pdf(text: str = "", pad_bytes: int = 0) -> bytes:
+    """A small, valid PDF. With text it has one text page; without, one blank page (like a scan with no text layer).
+    pad_bytes adds an unreferenced filler stream so size limits can be tested."""
+    objs = ["<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>",
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"]
+    lines = [text[i:i + 80] for i in range(0, len(text), 80)] if text else []
+    content = "BT /F1 10 Tf 40 750 Td 12 TL " + " ".join("(" + l.replace("\\", "").replace("(", "").replace(")", "") + ") '" for l in lines) + " ET" if lines else ""
+    objs.append(f"<< /Length {len(content)} >>\nstream\n{content}\nendstream")
+    if pad_bytes:
+        objs.append(f"<< /Length {pad_bytes} >>\nstream\n" + "0" * pad_bytes + "\nendstream")
+    out, offs = b"%PDF-1.4\n", []
+    for i, o in enumerate(objs, 1):
+        offs.append(len(out)); out += f"{i} 0 obj\n{o}\nendobj\n".encode("latin-1")
+    xref = len(out)
+    out += f"xref\n0 {len(objs) + 1}\n0000000000 65535 f \n".encode() + b"".join(f"{o:010d} 00000 n \n".encode() for o in offs)
+    out += f"trailer\n<< /Size {len(objs) + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n".encode()
+    return out

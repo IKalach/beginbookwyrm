@@ -12,7 +12,7 @@ from ..db import get_db
 from ..deps import NOT_FOUND, own_class, teacher
 from ..engine import orchestrator as orch
 from ..models import (Approval, Assignment, AuditLog, Enrollment, IntegrityEvent, Klass, Outcome, Rating, ReviewSession, SafetyAlert,
-                      SurveyResponse, User)
+                      SurveyResponse, User, VoiceClip)
 from .assignments import owned_assignment
 from .student import LEVEL_NAMES
 
@@ -61,12 +61,36 @@ def review(sid: str, user: User = Depends(teacher), db: Session = Depends(get_db
                         "level_name": LEVEL_NAMES[rt.level], "ai_level": rt.ai_level, "evidence": rt.evidence, "rationale": rt.rationale,
                         "confidence": rt.confidence, "comment": rt.teacher_comment,
                         "descriptors": {str(d.level): d.text for d in o.descriptors}})
+    clips: dict[int, list] = {}
+    for c in db.query(VoiceClip).filter_by(session_id=s.id).order_by(VoiceClip.at).all():
+        clips.setdefault(c.turn_idx if c.turn_idx is not None else -1, []).append(
+            {"field": c.field, "transcript": c.transcript, "seconds": round(c.seconds, 1), "pauses": c.pauses, "at": c.at})
     events = [{"kind": e.kind, "detail": e.detail, "at": e.at} for e in db.query(IntegrityEvent).filter_by(session_id=s.id).order_by(IntegrityEvent.at).all()]
     return {"id": s.id, "assignment": {"id": a.id, "title": a.title, "mode": a.mode}, "student": {"id": st.id, "name": st.name},
             "status": s.status, "needs_review": s.needs_review, "safety": s.exclude_auto_grading, "submitted_at": s.submitted_at,
-            "started_at": s.started_at, "turns": [{"role": t.role, "text": t.text, "flags": t.flags, "at": t.created_at} for t in s.turns],
+            "started_at": s.started_at, "turns": [_turn(t, clips) for t in s.turns],
+            "learner_model": _learner_model(a, s),
             "ratings": ratings, "grade": letter, "average": avg, "integrity": events,
             "note": "Integrity signals are shown for context only. They never change the grade."}
+
+
+def _turn(t, clips: dict) -> dict:
+    v = {"role": t.role, "text": t.text, "flags": t.flags, "at": t.created_at}
+    if t.role == "student":
+        v.update(thinking=t.thinking, confidence=t.confidence, dont_know=t.dont_know, input_mode=t.input_mode, voice=clips.get(t.idx, []))
+    return v
+
+
+def _learner_model(a: Assignment, s: ReviewSession) -> list[dict]:
+    """The running picture of the student's reasoning, labelled by outcome. Context only: never a grade."""
+    by_idx = {o.idx: o for o in orch.active_outcomes(a)}
+    out = []
+    for k, v in sorted((s.learner_model or {}).items(), key=lambda kv: int(kv[0])):
+        o = by_idx.get(int(k))
+        out.append({"outcome_idx": int(k), "outcome": o.text if o else f"Outcome {int(k) + 1}", "reasons_from": v.get("reasons_from", []),
+                    "ran_out": v.get("ran_out", []), "misconceptions": v.get("misconceptions", []), "gaps": v.get("gaps", []),
+                    "confidence": v.get("confidence", []), "turns": v.get("turns", 0)})
+    return out
 
 
 class Override(BaseModel):

@@ -165,6 +165,8 @@ class ReviewSession(Base):
     needs_review: Mapped[bool] = mapped_column(Boolean, default=False)
     non_ai_alternative: Mapped[bool] = mapped_column(Boolean, default=False)
     reset_granted: Mapped[bool] = mapped_column(Boolean, default=False)
+    # Running picture of how the student reasons, per outcome index (see engine/learner_model.py). Context for the AI and the teacher, never a grade.
+    learner_model: Mapped[dict] = mapped_column(JSON, default=dict)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     turns = relationship("Turn", order_by="Turn.idx", cascade="all, delete-orphan")
 
@@ -177,8 +179,27 @@ class Turn(Base):
     role: Mapped[str] = mapped_column(String(8))  # ai | student
     text: Mapped[str] = mapped_column(Text)
     flags: Mapped[dict] = mapped_column(JSON, default=dict)
+    # Think-aloud channel (student turns only): reasoning in the student's own words, typed or dictated, kept apart from the answer.
+    thinking: Mapped[str] = mapped_column(Text, default="")
+    confidence: Mapped[int | None] = mapped_column(Integer, nullable=True)  # self-reported, 0-100; never changes a level
+    dont_know: Mapped[bool] = mapped_column(Boolean, default=False)  # an honest gap, not a wrong answer
+    input_mode: Mapped[str] = mapped_column(String(8), default="typed")  # typed | voice | mixed
     latency_ms: Mapped[int | None] = mapped_column(Integer, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class VoiceClip(Base):
+    """One dictated clip, transcribed verbatim (fillers, restarts and pauses kept). The audio itself is never stored.
+    Clips are attached to the student turn they were sent with, so the teacher can compare what was said with what was sent."""
+    __tablename__ = "voice_clips"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    session_id: Mapped[str] = mapped_column(ForeignKey("review_sessions.id"), index=True)
+    turn_idx: Mapped[int | None] = mapped_column(Integer, nullable=True)  # set when the turn is sent
+    field: Mapped[str] = mapped_column(String(10), default="thinking")  # answer | thinking
+    transcript: Mapped[str] = mapped_column(Text, default="")
+    seconds: Mapped[float] = mapped_column(Float, default=0.0)
+    pauses: Mapped[int] = mapped_column(Integer, default=0)  # long pauses the transcriber marked
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 
 class IntegrityEvent(Base):
@@ -256,6 +277,7 @@ class CalibrationItem(Base):
     human1: Mapped[int | None] = mapped_column(Integer, nullable=True)
     human2: Mapped[int | None] = mapped_column(Integer, nullable=True)
     engine: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    rubric_version: Mapped[int] = mapped_column(Integer, default=1)  # outcome version all three score sets are judged against (ST-26)
 
 
 class SurveyResponse(Base):

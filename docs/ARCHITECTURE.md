@@ -44,8 +44,9 @@ SQLAlchemy 2.0 ── PostgreSQL (Docker, production) / SQLite (local, tests)
   - `can_submit()` is true when time is up or every outcome has been probed.
   - `score()` keeps only verbatim quotes (at most three). No quote, or low model confidence, sets `needs_review`.
   - `overall()` computes the weighted average and letter.
+- **`learner_model.py`** keeps, per outcome, what the student reasons from, where their reasoning ran out, possible misconceptions, gaps they named and their self-rated confidence. It is merged after every on-topic turn, sent back to the model with the next turn, and shown to the teacher. It never sets a level. See `docs/THINK_ALOUD.md`.
 - **`providers.py`**:
-  - `Provider` interface with `turn(payload)` and `score(payload)`.
+  - `Provider` interface with `turn(payload)`, `score(payload)` and `transcribe(audio, mime)` (word-for-word, fillers and pauses kept).
   - `GeminiProvider` (google-genai SDK, JSON responses; temperature 0.4 for turns, 0.0 for scoring).
   - `MockProvider` (deterministic, used by tests and offline demos).
   - `get_provider()` picks one from `AI_PROVIDER`.
@@ -63,7 +64,7 @@ SQLAlchemy 2.0 ── PostgreSQL (Docker, production) / SQLite (local, tests)
 
 ## Tables
 
-`users`, `classes`, `enrollments`, `assignments`, `passages`, `study_terms`, `checkpoints`, `checkpoint_progress`, `outcomes` (versioned by `group_id` and `version`), `descriptors`, `extensions`, `review_sessions`, `turns`, `integrity_events`, `safety_alerts`, `ratings`, `approvals`, `audit_log`, `prompt_log`, `calibration_items`, `survey_responses`, `rubric_templates`, `auth_sessions`.
+`users`, `classes`, `enrollments`, `assignments`, `passages`, `study_terms`, `checkpoints`, `checkpoint_progress`, `outcomes` (versioned by `group_id` and `version`), `descriptors`, `extensions`, `review_sessions` (with `learner_model`), `turns` (with `thinking`, `confidence`, `dont_know`, `input_mode`), `voice_clips` (transcripts only), `integrity_events`, `safety_alerts`, `ratings`, `approvals`, `audit_log`, `prompt_log`, `calibration_items`, `survey_responses`, `rubric_templates`, `auth_sessions`.
 
 ## Frontend
 

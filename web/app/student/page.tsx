@@ -26,6 +26,10 @@ function JoinCard({ onJoined, focus }: { onJoined: () => void; focus: boolean })
     const next = [...chars]; next[i] = clean; setChars(next);
     if (clean && i < 5) refs.current[i + 1]?.focus();
   };
+  useEffect(() => {  // arriving from a scanned QR code: the code is already filled in (US-03)
+    const c = sessionStorage.getItem("bw_join_code");
+    if (c) { sessionStorage.removeItem("bw_join_code"); setChars(c.toUpperCase().slice(0, 6).padEnd(6, " ").split("").map((x) => x.trim())); }
+  }, []);
   const join = async () => {
     setErr(""); setBusy(true);
     try {

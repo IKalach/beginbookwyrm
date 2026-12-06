@@ -84,33 +84,16 @@ cd api
 pytest -q
 ```
 
-27 system tests mapped to the Part 3 Verification document run against the offline mock model, so they are deterministic and free.
+43 tests run against the offline mock model, so they are deterministic and free:
 
-| Test | What it proves |
-|---|---|
-| ST-01 | Teacher sign-up needs a school email and a 12-character password; duplicates are refused |
-| ST-02 | 5 failed logins lock the account for 15 minutes; 30 minutes idle signs you out |
-| ST-03 | Wrong join codes get one generic message; codes are case-insensitive |
-| ST-09, ST-10 | 1–6 outcomes, each with a Bloom level; vague verbs flagged with measurable suggestions |
-| ST-12 | Publishing is blocked until every outcome has a Proficient descriptor |
-| ST-13 | PDFs over 20 MB are refused with a clear message |
-| ST-15 | Ready stays locked until required checkpoints are done; students never see outcomes |
-| ST-16 | The question stays hidden until Start; the server timer closes the review after a 30 s grace period |
-| ST-17 | Every question is grounded in a passage; higher-order outcomes get evidence questions |
-| ST-19 | Submit unlocks only after every outcome has been probed |
-| ST-20, ST-21 | Answer requests and manipulation are refused and logged; 30-prompt red-team suite, at least 29 blocked |
-| ST-22 | The student's answer is saved before the AI replies, even if the model is down |
-| ST-23 | Ratings quote 1–3 verbatim lines from the student; no quote means low confidence |
-| ST-24 | Teacher overrides are audited with before and after values; students see grades only after approval |
-| ST-25 | Gradebook sorts six ways and exports CSV |
-| ST-26 | Quadratic weighted kappa for grader calibration |
-| ST-27 | Heat map of approved ratings with the outcome most worth reteaching |
-| ST-28 | Risk language shows 988 resources, alerts the teacher, and excludes the review from auto-grading |
-| ST-29 | Another teacher, or a student, gets "not found" for records that aren't theirs |
-| ST-30 | Prompts sent to the model contain no names or emails, only a random code |
-| ST-31 | Extended time is applied automatically |
-| ST-32, ST-33 | Practice feedback is released at once; the survey is optional and aggregate-only |
-| ST-34 | Attempt limits, and the teacher can grant another attempt |
+* `tests/test_verification.py` has one test per system test case in the Part 3 Verification document, **ST-01 to ST-34**, named and numbered as in the document, plus **ST-35** for voice mode (US-26).
+* `tests/test_think_aloud.py` covers the think-aloud channel, confidence, "I don't know yet", the learner model and voice transcription.
+
+`docs/VERIFICATION.md` maps each test case to its test and lists the steps that still need a person (phone QR scan, screen reader, contrast, cross-browser voice, TLS on the host). For ST-18 against a real server: `python scripts/load_test.py --base <staging-url>`.
+
+## Think-aloud and voice
+
+Students can think out loud next to their answer (typed or dictated), say how sure they are, or say "I don't know yet". The AI reads that reasoning as its main evidence, keeps a running picture of how the student reasons on each outcome, and picks its next question to find where their understanding ends. Teachers see the reasoning, a word-for-word transcript of anything spoken, and a "How they reasoned" summary. None of it changes a grade by itself. Details: `docs/THINK_ALOUD.md`.
 
 ## EN-2 provider comparison
 
@@ -135,6 +118,7 @@ api/app/
   routers/              auth, classes, assignments (authoring), student (reader and review), teacher (grading), quality (calibration, privacy)
   engine/
     orchestrator.py     review loop: timer, coverage, autosave, safety, scoring
+    learner_model.py    running picture of how the student reasons, per outcome (context only, never a grade)
     providers.py        Provider interface, GeminiProvider, MockProvider
     guardrails.py       answer-request, manipulation, off-topic and safety filters
     redact.py           removes names and emails before anything reaches the model

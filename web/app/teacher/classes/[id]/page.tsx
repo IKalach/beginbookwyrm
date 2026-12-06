@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 import { useState } from "react";
 import { api, fmtDate, initials, plural, token } from "@/lib/api";
 import { useLoad } from "@/lib/hooks";
+import { ClassQr } from "@/components/onboarding";
 import { useCrumbs } from "@/components/shell";
 import { Badge, Button, Card, Empty, Field, Modal, PageHead, Skeleton, Stagger, StatusBadge, Switch, Tabs, useToast } from "@/components/ui";
 
@@ -23,6 +24,7 @@ export default function ClassPage() {
     toast(`New join code: ${r.join_code}. The old one no longer works.`);
   };
 
+  const closeProj = () => { setProj(false); if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {}); };
   if (!k) return <div className="stack"><Skeleton h={80} w="50%" /><Skeleton h={300} r={20} /></div>;
   return (
     <>
@@ -32,7 +34,7 @@ export default function ClassPage() {
           <Card className="row" style={{ padding: 12, gap: 12 }}>
             <div style={{ paddingLeft: 4 }}><div className="hint">Join code</div><div className="code-tile" style={{ marginTop: 4 }}>{k.join_code.split("").map((c: string, i: number) => <span key={i} style={{ width: 34, height: 42, fontSize: 24, borderRadius: 10 }}>{c}</span>)}</div></div>
             <div className="stack-sm">
-              <Button size="sm" icon={Maximize2} onClick={() => setProj(true)}>Show on board</Button>
+              <Button size="sm" icon={Maximize2} onClick={() => { setProj(true); document.documentElement.requestFullscreen?.().catch(() => {}); }}>Show on board</Button>
               <Button size="sm" variant="ghost" icon={RefreshCw} onClick={regen}>New code</Button>
             </div>
           </Card>
@@ -47,14 +49,15 @@ export default function ClassPage() {
         {tab === "settings" && <ClassSettings k={k} onSaved={reload} />}
       </motion.div>
       {proj && (
-        <motion.div className="projector" initial={{ opacity: 0 }} animate={{ opacity: 1 }} onClick={() => setProj(false)}>
+        <motion.div className="projector" role="dialog" aria-modal="true" aria-label="Join code and QR code" initial={{ opacity: 0 }} animate={{ opacity: 1 }} onClick={closeProj}>
           <div className="stack" style={{ alignItems: "center", gap: 32 }}>
             <p className="serif" style={{ fontSize: 20, color: "var(--muted)" }}>Join <span style={{ color: "var(--text)" }}>{k.name}</span> on Bookwyrm</p>
             <div className="code-tile">{k.join_code.split("").map((c: string, i: number) => (
               <motion.span key={i} >{c}</motion.span>))}
             </div>
-            <p className="muted" style={{ fontSize: 20 }}>Sign in, choose Join a class, and type these six characters.</p>
-            <Button icon={X} onClick={() => setProj(false)}>Close</Button>
+            <ClassQr code={k.join_code} size={300} />
+            <p className="muted" style={{ fontSize: 20 }}>Scan the code with your phone, or sign in, choose Join a class, and type these six characters.</p>
+            <Button icon={X} onClick={closeProj}>Close</Button>
           </div>
         </motion.div>
       )}

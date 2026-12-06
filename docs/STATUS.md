@@ -1,6 +1,14 @@
 # Project status and next steps
 
-Last updated December 4, 2026.
+Last updated December 5, 2026.
+
+## New on this branch (December 5)
+
+- **Think-aloud channel** adapted from LearnHarness: a thinking box beside each answer (typed or dictated), self-rated confidence, "I don't know yet", a per-outcome learner model fed back into each question, and question "moves" (raise, narrow, press, clarify) that bracket the edge of the student's understanding. See `docs/THINK_ALOUD.md`.
+- **Voice mode (US-26)** pulled in from the stretch list: dictation with word-for-word transcripts (audio never stored), read-aloud of questions, a switch to turn it on and off. Test case ST-35.
+- **Tests renumbered to the Verification document.** The handoff's ST numbers didn't match Section 12; `tests/test_verification.py` now has ST-01 to ST-34 as written, including the previously missing ST-01, 04, 05, 06, 07, 08, 11, 14, 18, 21, 25, 28, 31 and 34. See `docs/VERIFICATION.md`.
+- **Gaps the tests exposed, now built:** first-time teacher tutorial with Replay from Help (ST-04), class QR code on the projector and a `/join?code=` link (ST-03, ST-06), the "Other" option with administrator sign-in and the guardian page (ST-01), disconnect and reconnect logging (ST-22), "chapter" text type (ST-07), calibration items checked for ownership and tied to a rubric version (ST-26, ST-29), labels tied to inputs (ST-31), and a fix so an aborted request no longer signs the user out.
+
 
 ## Done and tested
 
@@ -17,7 +25,7 @@ Last updated December 4, 2026.
   - Grader calibration with weighted kappa.
   - Survey.
   - Privacy summary and deletion requests.
-- **Tests:** `pytest -q` runs 27 tests against the offline mock model, all passing. They cover ST-01, 02, 03, 09, 10, 12, 13, 15, 16, 17, 19, 20, 21 (30-prompt red-team suite, at least 29 blocked), 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33 and 34, plus retention.
+- **Tests:** `pytest -q` runs 43 tests against the offline mock model, all passing: every Part 3 test case ST-01 to ST-34 plus ST-35, and the think-aloud tests. Steps that need a person are listed in `docs/VERIFICATION.md`.
 - **Frontend** (Next.js): every teacher and student screen is wired to the real API.
   - Sign-in.
   - Teacher overview, classes, class page (assignments, roster with accommodations, gradebook, settings), the five-step assignment builder, assignment page (submissions, heat map, calibration, survey), grading review, safety alerts and audit trail.
@@ -32,17 +40,15 @@ Last updated December 4, 2026.
    - Put the key in `api/.env`, then run `python scripts/gemini_smoke.py`. If the model name is rejected, change `GEMINI_CHAT_MODEL` and `GEMINI_SCORING_MODEL` in `.env`.
    - Then run one full review through the UI with `AI_PROVIDER=gemini` and read the questions and ratings critically.
 2. **Docker Compose.** `docker-compose.yml` and both Dockerfiles were written but never run. Try `docker compose up --build`.
-3. **Test cases without an automated test:** ST-04, 05, 06, 07, 08, 11, 14 and 18.
-   - Check each against `docs/course/Bookwyrm_Part3_Verification.docx` and add a `test_stNN_*` test, or a manual test script for UI-only cases.
-   - ST-14 is reading guides by text type: `GET /guides/{text_type}` exists but has no test.
-   - ST-18 is the load test.
+3. **Manual verification steps** listed in `docs/VERIFICATION.md` (phone QR scan, NVDA and axe-core, contrast, voice in Chrome, Edge and Safari, TLS on the host), and ST-18 against staging with `scripts/load_test.py`.
+4. **Voice with a real key.** `GeminiProvider.transcribe` has not been called with a key yet. Record one clip in the review and check the transcript keeps fillers and `[pause]` marks.
 
 ## Next tasks, in order
 
 1. **Gemini check** (item 1 above). Tune the system prompts in `engine/providers.py` (`TURN_SYSTEM`, `SCORE_SYSTEM`) if the questions are weak or the JSON is malformed.
 2. **EN-2 provider comparison.** Score the calibration transcripts with two configurations: `python scripts/compare_providers.py <model-a> <model-b> mock`. For two vendors, add a second `Provider` subclass.
 3. **Match screen layouts to the canvas where they differ.** The app has a Gradebook tab on the class page; the canvas also has a standalone Gradebook page with a class switcher. The sign-in hero in the canvas has decorative circles and a frosted sample-conversation card. Compare `design/screenshots/` with the running app screen by screen.
-4. **Remaining tests** (item 3 above), including a load-test script for ST-18 (`locust` or a small asyncio client against `/reviews/session/{id}/turn`).
+4. **Manual verification** (item 3 above). The ST-18 load script exists: `python scripts/load_test.py --base <staging-url>`.
 5. **Deploy the online demo.**
    - API: a container host with managed PostgreSQL.
    - Web: Vercel.

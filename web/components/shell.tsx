@@ -1,7 +1,7 @@
 "use client";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  Bell, BookOpen, ChevronRight, FileText, GraduationCap, LayoutDashboard, LogOut, Search, Shield, ShieldAlert, Sparkles, Users,
+  Bell, BookOpen, ChevronRight, FileText, GraduationCap, LayoutDashboard, LifeBuoy, LogOut, Search, Shield, ShieldAlert, Sparkles, Users,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -9,7 +9,7 @@ import React, { createContext, useContext, useEffect, useMemo, useRef, useState 
 import { api, initials, token } from "@/lib/api";
 import { Wyrm } from "./ui";
 
-export type User = { id: string; name: string; email: string; role: "teacher" | "student" | "admin" | "rater"; extended_time: number; read_aloud: boolean };
+export type User = { id: string; name: string; email: string; role: "teacher" | "student" | "admin" | "rater"; extended_time: number; read_aloud: boolean; tutorial_done?: boolean };
 type AuthCtx = { user: User | null; ready: boolean; setUser: (u: User | null) => void; logout: () => void; crumbs: Crumb[]; setCrumbs: (c: Crumb[]) => void };
 type Crumb = { label: string; href?: string };
 const Ctx = createContext<AuthCtx>(null as any);
@@ -21,7 +21,8 @@ export function AuthProvider({ children }: any) {
   const [crumbs, setCrumbs] = useState<Crumb[]>([]);
   useEffect(() => {
     if (!token.get()) return setReady(true);
-    api<User>("/auth/me").then(setUser).catch(() => token.clear()).finally(() => setReady(true));
+    // only a real 401 signs the user out; an aborted request (page navigation, flaky network) must not drop the token
+    api<User>("/auth/me").then(setUser).catch((e) => { if (e?.status === 401) token.clear(); }).finally(() => setReady(true));
   }, []);
   const logout = async () => {
     try { await api("/auth/logout", { method: "POST" }); } catch {}
@@ -57,7 +58,8 @@ const NAV = {
 };
 
 export function Shell({ role, children }: { role: "teacher" | "student"; children: React.ReactNode }) {
-  const { user, ready, logout, crumbs } = useAuth();
+  const { user, ready, logout, crumbs, setUser } = useAuth();
+  const replayTutorial = async () => { const u = await api<User>("/auth/me/tutorial", { body: { done: false } }); setUser(u); };
   const router = useRouter();
   const path = usePathname();
   const [palette, setPalette] = useState(false);
@@ -113,6 +115,7 @@ export function Shell({ role, children }: { role: "teacher" | "student"; childre
               ))}
               <div className="nav-label">Help</div>
               <Link href="/privacy" className={path === "/privacy" ? "on" : ""}><Shield /><span>Privacy and data</span></Link>
+              {role === "teacher" && <button type="button" className="nav-btn" onClick={replayTutorial}><LifeBuoy /><span>Replay the tutorial</span></button>}
             </nav>
             <div className="side-foot">
               <div className="me-chip">

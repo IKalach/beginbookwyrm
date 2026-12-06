@@ -15,7 +15,7 @@ from ..models import (Assignment, AuditLog, Checkpoint, Descriptor, Extension, K
                       StudyTerm, User)
 
 r = APIRouter(tags=["assignments"])
-TEXT_TYPES = ["short story", "novel", "book", "poem", "article", "speech", "primary source"]
+TEXT_TYPES = ["short story", "novel", "book", "chapter", "poem", "article", "speech", "primary source"]
 LENGTHS = ["short-term", "long-term"]
 
 

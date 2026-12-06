@@ -1,15 +1,16 @@
 """Student side: guided reader, Ready gate, the review conversation, feedback, survey."""
-from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from .. import clock
+from ..config import get_settings
 from ..db import get_db
 from ..deps import NOT_FOUND, current_user, student
 from ..engine import orchestrator as orch
 from ..engine.verbs import guide_for
 from ..models import (Approval, Assignment, Checkpoint, CheckpointProgress, Extension, IntegrityEvent, Outcome, Rating, ReviewSession,
-                      SurveyResponse, User)
+                      SurveyResponse, User, VoiceClip)
 from .assignments import owned_assignment
 
 r = APIRouter(tags=["student"])
@@ -92,9 +93,17 @@ def session_view(db: Session, s: ReviewSession) -> dict:
     return {"id": s.id, "assignment_id": a.id, "title": a.title, "mode": a.mode, "status": s.status, "non_ai_alternative": s.non_ai_alternative,
             "remaining_seconds": orch.remaining_seconds(s), "deadline_at": s.deadline_at,
             "total_seconds": int((clock.aware(s.deadline_at) - clock.aware(s.started_at)).total_seconds()) if s.deadline_at and s.started_at else None,
-            "turns": [{"role": t.role, "text": t.text, "at": t.created_at} for t in s.turns] if started else [],
+            "turns": [_turn_view(t) for t in s.turns] if started else [],
             "coverage": {"total": len(cov), "probed": sum(v != "not_probed" for v in cov.values()), "sufficient": sum(v == "sufficient" for v in cov.values())},
-            "can_submit": orch.can_submit(s) if started else False, "paste_allowed": a.mode == "formative"}
+            "can_submit": orch.can_submit(s) if started else False, "paste_allowed": a.mode == "formative",
+            "voice_allowed": get_settings().voice_input_enabled, "max_voice_seconds": get_settings().max_voice_seconds}
+
+
+def _turn_view(t) -> dict:
+    v = {"role": t.role, "text": t.text, "at": t.created_at}
+    if t.role == "student":
+        v.update(thinking=t.thinking, confidence=t.confidence, dont_know=t.dont_know, input_mode=t.input_mode)
+    return v
 
 
 @r.post("/reviews/{aid}/ready")
@@ -136,8 +145,12 @@ def start(sid: str, user: User = Depends(student), db: Session = Depends(get_db)
 
 
 class TurnIn(BaseModel):
-    text: str
+    text: str = ""
     typed_seconds: float | None = None
+    thinking: str = Field("", description="Think-aloud: the student's reasoning in their own words, typed or dictated")
+    confidence: int | None = Field(None, ge=0, le=100, description="Self-reported chance of being right, 0-100")
+    dont_know: bool = False
+    input_mode: str = Field("typed", pattern="^(typed|voice|mixed)$")
 
 
 @r.post("/reviews/session/{sid}/turn")
@@ -145,13 +158,50 @@ def turn(sid: str, body: TurnIn, user: User = Depends(student), db: Session = De
     s = own_session(db, sid, user)
     if s.status != "active":
         raise HTTPException(409, "This review is closed.")
-    if not body.text.strip():
+    if not body.text.strip() and not body.dont_know:
         raise HTTPException(422, "Type an answer first.")
-    res = orch.student_turn(db, s, user, body.text.strip()[:4000], body.typed_seconds)
+    res = orch.student_turn(db, s, user, body.text.strip()[:4000], body.typed_seconds, thinking=body.thinking.strip()[:6000],
+                            confidence=body.confidence, dont_know=body.dont_know, input_mode=body.input_mode)
     db.refresh(s)
     if res.get("closed"):
         _finish(db, s, user)
     return dict(session_view(db, s), reply=res.get("reply"), closed=res.get("closed", False))
+
+
+AUDIO_TYPES = ("audio/webm", "audio/ogg", "audio/mp4", "audio/mpeg", "audio/wav", "audio/x-wav", "audio/aac")
+
+
+@r.post("/reviews/session/{sid}/transcribe")
+async def transcribe(sid: str, audio: UploadFile = File(...), field: str = Form("thinking"), seconds: float = Form(0.0),
+                     user: User = Depends(student), db: Session = Depends(get_db)):
+    """Turn one dictated clip into a verbatim transcript (fillers, restarts and pauses kept). The audio is not stored.
+    The transcript is returned for the student to check, and kept so the teacher can see what was said."""
+    s = own_session(db, sid, user)
+    st = get_settings()
+    if not st.voice_input_enabled:
+        raise HTTPException(409, "Voice input is turned off for this school.")
+    if s.status != "active":
+        raise HTTPException(409, "This review is closed.")
+    if field not in ("answer", "thinking"):
+        raise HTTPException(422, "Unknown field.")
+    mime = (audio.content_type or "").split(";")[0].strip().lower()
+    if mime not in AUDIO_TYPES:
+        raise HTTPException(415, "That recording format isn't supported. Try again in Chrome, Edge, Firefox or Safari.")
+    data = await audio.read(int(st.max_voice_mb * 1024 * 1024) + 1)
+    if len(data) > st.max_voice_mb * 1024 * 1024 or seconds > st.max_voice_seconds + 5:
+        raise HTTPException(413, f"That recording is too long. Keep each clip under {st.max_voice_seconds // 60} minutes.")
+    from ..engine.providers import get_provider
+    try:
+        res = get_provider().transcribe(data, mime)
+    except Exception:
+        raise HTTPException(503, "We couldn't transcribe that clip. Try again, or type instead.")
+    finally:
+        del data  # the audio is never written anywhere
+    text = (res.get("text") or "").strip()
+    if text:
+        db.add(VoiceClip(session_id=s.id, field=field, transcript=text[:6000], seconds=max(0.0, seconds), pauses=int(res.get("pauses") or 0)))
+        db.commit()
+    return {"text": text, "field": field}
 
 
 class EventIn(BaseModel):

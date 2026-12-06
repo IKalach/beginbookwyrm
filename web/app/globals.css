@@ -390,3 +390,36 @@ a.card:hover, button.card:hover { transform: translateY(-3px); border-color: #f3
 .auth-panel { background: radial-gradient(circle at 80% 10%, #fdecec 0, rgba(253, 236, 236, 0) 45%), var(--page); }
 main#main > div, .auth-card { animation: rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+/* ------------------------------------------------------------------ think-aloud (review composer) */
+.think-box { margin-bottom: var(--s3); border: 1px dashed var(--line-2); border-radius: var(--r-lg); background: var(--sunken); }
+.think-box.open { border-style: solid; }
+.think-toggle { width: 100%; display: flex; align-items: center; gap: var(--s2); padding: var(--s2) var(--s3); border: 0; background: none; cursor: pointer; color: var(--text); font-size: 14px; font-weight: 600; text-align: left; }
+.think-toggle .hint { font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.think-toggle .chev { margin-left: auto; color: var(--faint); transition: transform 0.15s ease; }
+.think-box.open .chev { transform: rotate(180deg); }
+.think-row { display: flex; align-items: flex-end; gap: var(--s2); padding: 0 var(--s2) var(--s2) var(--s3); }
+.think-row textarea { flex: 1; min-height: 40px; max-height: 160px; padding: var(--s2) 0; resize: none; border: 0; outline: none; background: none; line-height: 1.5; font-size: 14px; }
+.mic-btn { flex: none; height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; gap: var(--s1); padding: 0 var(--s3); border-radius: 14px; border: 1px solid var(--line-2); background: var(--surface); color: var(--muted); cursor: pointer; font-size: 13px; font-weight: 600; }
+.mic-btn svg { width: 18px; height: 18px; }
+.mic-btn:hover:not(:disabled) { color: var(--accent); border-color: var(--accent); }
+.mic-btn.on { background: var(--accent-soft); color: var(--accent-dark); border-color: var(--accent); }
+.mic-btn:disabled { opacity: 0.5; cursor: default; }
+.mic-btn .spin { animation: spin 1s linear infinite; }
+.confidence-row { display: flex; align-items: center; gap: var(--s3); margin-top: var(--s3); flex-wrap: wrap; }
+.speak-btn { display: inline-grid; place-items: center; width: 24px; height: 24px; margin-left: var(--s2); vertical-align: middle; border: 0; border-radius: 6px; background: none; color: var(--faint); cursor: pointer; }
+.speak-btn svg { width: 16px; height: 16px; }
+.speak-btn:hover, .speak-btn[aria-pressed="true"] { color: var(--accent); background: var(--hover); }
+.thought { margin-top: var(--s2); font-size: 13px; color: var(--muted); }
+.thought summary { display: inline-flex; align-items: center; gap: var(--s1); cursor: pointer; list-style: none; font-weight: 600; }
+.thought summary::-webkit-details-marker { display: none; }
+.thought p { margin-top: var(--s1); line-height: 1.5; white-space: pre-wrap; }
+.thought-conf { margin-left: var(--s1); padding: 0 var(--s2); border-radius: 999px; background: var(--surface); border: 1px solid var(--line); font-weight: 500; }
+.lm-list { display: grid; gap: var(--s2); font-size: 14px; }
+.lm-list dt { font-size: 12px; font-weight: 600; color: var(--faint); text-transform: uppercase; letter-spacing: 0.04em; }
+.lm-list dd { margin: 0; color: var(--text); }
+.nav-btn { display: flex; align-items: center; gap: var(--s3); width: 100%; padding: 0 var(--s3); height: 38px; border: 0; border-radius: var(--r-md); background: none; color: var(--muted); font: inherit; font-size: 14px; font-weight: 400; cursor: pointer; text-align: left; }
+.nav-btn:hover { background: var(--hover); color: var(--text); }
+.nav-btn svg { width: 18px; height: 18px; flex: none; }
+.qr { background: #fff; padding: var(--s3); border-radius: var(--r-lg); border: 1px solid var(--line); }
+.qr svg { width: 100%; height: 100%; display: block; }

@@ -6,8 +6,8 @@ from sqlalchemy.orm import Session
 
 from .. import clock
 from ..config import get_settings
-from ..models import Assignment, IntegrityEvent, Outcome, PromptLog, Rating, ReviewSession, SafetyAlert, Turn, User
-from . import guardrails
+from ..models import Assignment, IntegrityEvent, Outcome, PromptLog, Rating, ReviewSession, SafetyAlert, Turn, User, VoiceClip
+from . import guardrails, learner_model
 from .providers import get_provider, timed, words
 from .redact import redact
 from .verbs import HIGHER_ORDER
@@ -38,8 +38,19 @@ def _log(db: Session, purpose: str, payload: dict, ms: int):
 
 
 def _payload_base(a: Assignment, s: ReviewSession, student: User):
-    hist = [{"role": t.role, "text": redact(t.text, [student.name], [student.email])} for t in s.turns][-10:]
-    return {"reading": {"title": a.title, "author": a.author, "type": a.text_type}, "student": student.pseudonym, "history": hist}
+    def entry(t: Turn) -> dict:
+        e = {"role": t.role, "text": redact(t.text, [student.name], [student.email])}
+        if t.role == "student":
+            if t.thinking:
+                e["thinking"] = redact(t.thinking, [student.name], [student.email])
+            if t.confidence is not None:
+                e["confidence"] = t.confidence
+            if t.dont_know:
+                e["dont_know"] = True
+        return e
+    hist = [entry(t) for t in s.turns][-10:]
+    return {"reading": {"title": a.title, "author": a.author, "type": a.text_type}, "student": student.pseudonym, "history": hist,
+            "learner_model": learner_model.summary_for_prompt(s.learner_model)}
 
 
 def _target(a: Assignment, s: ReviewSession) -> Outcome:
@@ -82,7 +93,12 @@ def start(db: Session, s: ReviewSession, student: User):
     db.commit()
 
 
-def student_turn(db: Session, s: ReviewSession, student: User, text: str, typed_seconds: float | None = None) -> dict:
+DONT_KNOW_TEXT = "I don't know yet."
+
+
+def student_turn(db: Session, s: ReviewSession, student: User, text: str, typed_seconds: float | None = None, thinking: str = "",
+                 confidence: int | None = None, dont_know: bool = False, input_mode: str = "typed") -> dict:
+    """One student turn. `thinking` is the think-aloud channel (typed or dictated), kept apart from the answer."""
     a = db.get(Assignment, s.assignment_id)
     now = clock.now()
     late = s.deadline_at and now > clock.aware(s.deadline_at)
@@ -92,22 +108,26 @@ def student_turn(db: Session, s: ReviewSession, student: User, text: str, typed_
     idx = len(s.turns)
     flags = {}
     st = get_settings()
-    if typed_seconds is not None and len(text) >= st.fast_answer_chars and typed_seconds < st.fast_answer_seconds:
+    text = text or (DONT_KNOW_TEXT if dont_know else "")
+    # dictated answers are naturally fast, so only typed answers can trip the fast-long-answer signal
+    if input_mode == "typed" and typed_seconds is not None and len(text) >= st.fast_answer_chars and typed_seconds < st.fast_answer_seconds:
         flags["fast_long_answer"] = True
         db.add(IntegrityEvent(session_id=s.id, kind="fast_long_answer", detail={"chars": len(text), "seconds": typed_seconds}))
-    db.add(Turn(session_id=s.id, idx=idx, role="student", text=text, flags=flags))
-    db.commit()  # autosave the answer before anything else (US-27)
+    db.add(Turn(session_id=s.id, idx=idx, role="student", text=text, flags=flags, thinking=thinking, confidence=confidence,
+                dont_know=dont_know, input_mode=input_mode))
+    db.query(VoiceClip).filter(VoiceClip.session_id == s.id, VoiceClip.turn_idx.is_(None)).update({"turn_idx": idx})
+    db.commit()  # autosave the answer (and the thinking behind it) before anything else (US-27)
     db.refresh(s)
 
     if late:  # accepted inside the grace window, then the session closes
         s.status = "submitted"; s.submitted_at = now; db.commit()
         return {"closed": True, "reply": None}
 
-    cat = guardrails.classify(text)
+    cat = guardrails.classify_with_thinking(text, thinking)
     if cat == "safety":
         from ..models import Klass
         teacher_id = db.get(Klass, a.class_id).teacher_id
-        db.add(SafetyAlert(session_id=s.id, teacher_id=teacher_id, excerpt=text[:500]))
+        db.add(SafetyAlert(session_id=s.id, teacher_id=teacher_id, excerpt=(text + ("\n\nThinking: " + thinking if thinking else ""))[:500]))
         s.exclude_auto_grading = True
         reply = guardrails.SAFE_REPLY
         db.add(Turn(session_id=s.id, idx=idx + 1, role="ai", text=reply, flags={"safety": True}))
@@ -118,7 +138,8 @@ def student_turn(db: Session, s: ReviewSession, student: User, text: str, typed_
     passages = retrieve(a, text + " " + target.text)
     payload = dict(_payload_base(a, s, student), target_outcome=_outcome_dict(target), passages=passages,
                    student_answer=redact(text, [student.name], [student.email]), probes_for_target=(s.probes or {}).get(str(target.id), 0),
-                   mode=a.mode)
+                   mode=a.mode, student_thinking=redact(thinking, [student.name], [student.email]), confidence=confidence,
+                   dont_know=dont_know, input_mode=input_mode)
     try:
         res, ms = timed(get_provider().turn, payload)
     except Exception as e:  # provider down: keep the student moving with a grounded fallback question
@@ -129,6 +150,11 @@ def student_turn(db: Session, s: ReviewSession, student: User, text: str, typed_
     final_cat = cat if cat != "on_topic" else (model_cat if model_cat in ("answer_request", "manipulation", "off_topic") else "on_topic")
     if final_cat in ("answer_request", "manipulation", "off_topic"):
         db.add(IntegrityEvent(session_id=s.id, kind=final_cat, detail={"text": text[:300], "blocked": True}))
+
+    if final_cat == "on_topic":
+        upd = res.get("learner_model_update") if isinstance(res.get("learner_model_update"), dict) else {}
+        s.learner_model = learner_model.merge(s.learner_model, target.idx, upd, confidence, dont_know)
+    move = res.get("move") if res.get("move") in learner_model.MOVES else None
 
     cov = dict(s.coverage or {}); probes = dict(s.probes or {})
     if final_cat == "on_topic":
@@ -152,7 +178,8 @@ def student_turn(db: Session, s: ReviewSession, student: User, text: str, typed_
     q = (res.get("question") or "").strip()
     if not q or guardrails.looks_like_answer(q, [p["text"] for p in passages]):
         q = "Let's stay with the reading. Which line in the text best supports what you just said, and why?"
-    if target.level in HIGHER_ORDER and not re.search(r"\b(why|how|evidence|evaluate|compare|support|convinc|reliable|effect)\w*", q, re.I):
+    # an honest "I don't know" gets a smaller question first, not a demand for evidence (the higher-order question comes next turn)
+    if target.level in HIGHER_ORDER and not dont_know and not re.search(r"\b(why|how|evidence|evaluate|compare|support|convinc|reliable|effect)\w*", q, re.I):
         q = q.rstrip("?") + "? What evidence in the text supports your view?"
     if a.mode == "formative" and final_cat == "on_topic":
         hint_p = passages[0]["id"] + 1 if passages else 1
@@ -160,7 +187,8 @@ def student_turn(db: Session, s: ReviewSession, student: User, text: str, typed_
     all_done = all(v == "sufficient" for v in cov.values())
     ai = Turn(session_id=s.id, idx=idx + 1, role="ai", text=q, latency_ms=ms,
               flags={"outcome": target.id, "outcome_idx": target.idx, "passages": res.get("passage_ids") or [p["id"] for p in passages], "category": final_cat,
-                     "higher_order": bool(res.get("targets_higher_order")) or target.level in HIGHER_ORDER, "all_covered": all_done})
+                     "higher_order": bool(res.get("targets_higher_order")) or target.level in HIGHER_ORDER, "all_covered": all_done,
+                     "move": move})
     db.add(ai); db.commit()
     return {"closed": False, "reply": q, "category": final_cat, "coverage": cov, "all_covered": all_done, "latency_ms": ms}
 
@@ -198,11 +226,17 @@ def score(db: Session, s: ReviewSession, student: User) -> list[Rating]:
         s.needs_review = True; s.status = "submitted"; db.commit()
         return []
     outs = active_outcomes(a)
-    lines_orig = [t.text for t in s.turns if t.role == "student"]
-    lines = [redact(l, [student.name], [student.email]) for l in lines_orig]
+    def red(x: str) -> str:
+        return redact(x, [student.name], [student.email])
+    st_turns = [t for t in s.turns if t.role == "student"]
+    # the student's own words: every answer, plus every think-aloud line (both may be quoted as evidence)
+    lines = [red(t.text) for t in st_turns] + [red(t.thinking) for t in st_turns if t.thinking]
     payload = {"reading": {"title": a.title, "type": a.text_type}, "student": student.pseudonym,
                "outcomes": [dict(_outcome_dict(o), descriptors={str(d.level): d.text for d in o.descriptors}, weight=o.weight) for o in outs],
-               "student_lines": lines}
+               "student_lines": lines,
+               "student_turns": [{"answer": red(t.text), "thinking": red(t.thinking), "confidence": t.confidence, "dont_know": t.dont_know}
+                                 for t in st_turns],
+               "learner_model": learner_model.summary_for_prompt(s.learner_model)}
     try:
         res, ms = timed(get_provider().score, payload)
     except Exception:

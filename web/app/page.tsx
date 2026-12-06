@@ -53,18 +53,21 @@ function Auth() {
   const [expired, setExpired] = useState(false);
 
   useEffect(() => setExpired(new URLSearchParams(window.location.search).has("expired")), []);
-  useEffect(() => { if (ready && user) router.replace(user.role === "teacher" ? "/teacher" : "/student"); }, [ready, user, router]);
+  const home = (r: string) => (r === "teacher" ? "/teacher" : r === "student" ? "/student" : "/privacy");
+  useEffect(() => { if (ready && user) router.replace(home(user.role)); }, [ready, user, router]);
+  useEffect(() => { if (new URLSearchParams(window.location.search).has("join")) setRole("student"); }, []);
 
   const submit = async (e?: React.FormEvent, creds?: { email: string; password: string }) => {
     e?.preventDefault();
     setErr(""); setBusy(true);
     try {
-      const body = creds ?? (mode === "in" ? { email: f.email, password: f.password } : f);
-      const path = creds || mode === "in" ? "/auth/login" : `/auth/${role}/register`;
+      const login = !!creds || mode === "in" || role === "other";  // Other is sign-in only (administrators)
+      const body = creds ?? (login ? { email: f.email, password: f.password } : f);
+      const path = login ? "/auth/login" : `/auth/${role}/register`;
       const r = await api<any>(path, { body });
       token.set(r.token);
       setUser(r.user);
-      router.push(r.user.role === "teacher" ? "/teacher" : "/student");
+      router.push(home(r.user.role));
     } catch (x: any) {
       setErr(x.message);
     } finally {
@@ -97,13 +100,20 @@ function Auth() {
                   <h2>{mode === "in" ? "Welcome back" : "Create your account"}</h2>
                   <p className="muted" style={{ marginTop: 8 }}>I am a</p>
                 </div>
-                <Seg label="Role" value={role} onChange={setRole} options={[{ value: "student", label: "Student" }, { value: "teacher", label: "Teacher" }, { value: "other", label: "Parent or other" }]} />
+                <Seg label="Role" value={role} onChange={setRole} options={[{ value: "student", label: "Student" }, { value: "teacher", label: "Teacher" }, { value: "other", label: "Other" }]} />
                 <AnimatePresence mode="wait">
                   {role === "other" ? (
-                    <motion.div key="other" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="callout">
-                      <Info />
-                      <div>Bookwyrm accounts are for students and their teachers. Parents and guardians can read exactly what we store and how to request deletion on the <Link href="/privacy" style={{ color: "var(--ember)" }}>privacy page</Link>.</div>
-                    </motion.div>
+                    <motion.form key="other" onSubmit={submit} className="stack" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
+                      <div className="callout">
+                        <Info />
+                        <div><b style={{ color: "var(--text)" }}>Parents and guardians:</b> Bookwyrm accounts are for students and their teachers. Read exactly what we store, and how to request deletion, on the <Link href="/privacy" style={{ color: "var(--ember)" }}>guardian information page</Link>.</div>
+                      </div>
+                      <p className="label">Administrator sign-in</p>
+                      <Field label="School email"><input className="input" type="email" required value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} autoComplete="email" /></Field>
+                      <Field label="Password"><input className="input" type="password" required value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} autoComplete="current-password" /></Field>
+                      {err && <div className="callout warn"><Info />{err}</div>}
+                      <Button type="submit" loading={busy} icon={ArrowRight}>Sign in as an administrator</Button>
+                    </motion.form>
                   ) : (
                     <motion.form key={mode + role} onSubmit={submit} className="stack" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
                       {expired && <div className="callout"><Lock />You were signed out after 30 minutes without activity. Sign in again to continue.</div>}

@@ -1961,6 +1961,67 @@
     }
    }
   },
+  "/api/reviews/session/{sid}/transcribe": {
+   "post": {
+    "tags": [
+     "student"
+    ],
+    "summary": "Transcribe",
+    "description": "Turn one dictated clip into a verbatim transcript (fillers, restarts and pauses kept). The audio is not stored.\nThe transcript is returned for the student to check, and kept so the teacher can see what was said.",
+    "operationId": "transcribe_api_reviews_session__sid__transcribe_post",
+    "parameters": [
+     {
+      "name": "sid",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Sid"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "default": "",
+       "title": "Authorization"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_transcribe_api_reviews_session__sid__transcribe_post"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/reviews/session/{sid}/event": {
    "post": {
     "tags": [
@@ -3521,6 +3582,31 @@
     ],
     "title": "Body_create_assignment_api_classes__class_id__assignments_post"
    },
+   "Body_transcribe_api_reviews_session__sid__transcribe_post": {
+    "properties": {
+     "audio": {
+      "type": "string",
+      "format": "binary",
+      "contentMediaType": "application/octet-stream",
+      "title": "Audio"
+     },
+     "field": {
+      "type": "string",
+      "title": "Field",
+      "default": "thinking"
+     },
+     "seconds": {
+      "type": "number",
+      "title": "Seconds",
+      "default": 0.0
+     }
+    },
+    "type": "object",
+    "required": [
+     "audio"
+    ],
+    "title": "Body_transcribe_api_reviews_session__sid__transcribe_post"
+   },
    "Done": {
     "properties": {
      "done": {
@@ -4021,7 +4107,8 @@
     "properties": {
      "text": {
       "type": "string",
-      "title": "Text"
+      "title": "Text",
+      "default": ""
      },
      "typed_seconds": {
       "anyOf": [
@@ -4033,12 +4120,40 @@
        }
       ],
       "title": "Typed Seconds"
+     },
+     "thinking": {
+      "type": "string",
+      "title": "Thinking",
+      "description": "Think-aloud: the student's reasoning in their own words, typed or dictated",
+      "default": ""
+     },
+     "confidence": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 100.0,
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Confidence",
+      "description": "Self-reported chance of being right, 0-100"
+     },
+     "dont_know": {
+      "type": "boolean",
+      "title": "Dont Know",
+      "default": false
+     },
+     "input_mode": {
+      "type": "string",
+      "pattern": "^(typed|voice|mixed)$",
+      "title": "Input Mode",
+      "default": "typed"
      }
     },
     "type": "object",
-    "required": [
-     "text"
-    ],
     "title": "TurnIn"
    },
    "Tutorial": {
