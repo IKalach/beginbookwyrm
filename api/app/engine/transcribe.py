@@ -15,7 +15,7 @@ from .providers import GeminiProvider, MockProvider, get_provider
 DEEPGRAM_URL = "https://api.deepgram.com/v1/listen"
 
 
-SILENCE_RMS = 0.02  # same threshold as the browser's level meter (0 to 1 scale)
+SILENCE_RMS = 0.008  # same threshold as the browser's level meter (0 to 1 scale)
 
 
 class TranscriptionError(Exception):

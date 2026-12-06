@@ -238,11 +238,10 @@ export function Empty({ icon: Icon, title, children, action }: any) {
 
 export function Stagger({ children, className = "", delay = 0 }: any) {
   return (
-    <motion.div className={className} initial="h" animate="s" variants={{ s: { transition: { staggerChildren: 0.03, delayChildren: delay } } }}>
-      {React.Children.map(children, (c) => c && (
-        <motion.div variants={{ h: { opacity: 0 }, s: { opacity: 1, transition: { duration: 0.25 } } }}>{c}</motion.div>
-      ))}
-    </motion.div>
+    // no entrance animation: content fading and sliding in while the previous page is still painted looked like overlapping text
+    <div className={className} data-delay={delay || undefined}>
+      {React.Children.map(children, (c) => c && <div>{c}</div>)}
+    </div>
   );
 }
 

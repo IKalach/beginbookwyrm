@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { token } from "@/lib/api";
 
 type RecState = "idle" | "recording" | "transcribing";
-const SILENCE_RMS = 0.02; // quieter than this for the whole clip counts as no speech
+const SILENCE_RMS = 0.008; // quieter than this for the whole clip counts as no speech (quiet laptop mics speak at about 0.02)
 
 function pickMime(): string {
   if (typeof MediaRecorder === "undefined") return "";
@@ -37,7 +37,7 @@ export function useDictation(sid: string, maxSeconds: number, onText: (field: "a
       form.append("audio", blob, `clip.${blob.type.includes("mp4") ? "m4a" : blob.type.includes("ogg") ? "ogg" : "webm"}`);
       form.append("field", f);
       form.append("seconds", String(Math.round(seconds * 10) / 10));
-      form.append("level", String(Math.round(peak.current * 1000) / 1000));
+      if (peak.current >= 0) form.append("level", String(Math.round(peak.current * 10000) / 10000));
       const t = token.get();
       const res = await fetch(`/api/reviews/session/${sid}/transcribe`, { method: "POST", body: form, headers: t ? { Authorization: `Bearer ${t}` } : {} });
       const data = await res.json().catch(() => ({}));
@@ -50,7 +50,7 @@ export function useDictation(sid: string, maxSeconds: number, onText: (field: "a
   const start = useCallback(async (f: "answer" | "thinking") => {
     if (state !== "idle") return;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
       const mime = pickMime();
       const r = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
       chunks.current = [];
@@ -59,6 +59,10 @@ export function useDictation(sid: string, maxSeconds: number, onText: (field: "a
       peak.current = 0;
       try {
         const ctx = new AudioContext();
+        // Chrome starts an AudioContext created after an await as "suspended"; a suspended meter reads only zeros,
+        // which would make every clip look silent. If it can't run, skip the meter and let the server decide.
+        await ctx.resume().catch(() => {});
+        if (ctx.state !== "running") { ctx.close().catch(() => {}); throw new Error("meter unavailable"); }
         const an = ctx.createAnalyser(); an.fftSize = 1024;
         ctx.createMediaStreamSource(stream).connect(an);
         const buf = new Float32Array(an.fftSize);
@@ -68,11 +72,11 @@ export function useDictation(sid: string, maxSeconds: number, onText: (field: "a
           peak.current = Math.max(peak.current, Math.sqrt(sum / buf.length));
         }, 100);
         meter.current = { ctx, timer };
-      } catch { peak.current = 1; }  // no meter available: let the server decide
+      } catch { peak.current = -1; }  // no meter available: let the server decide
       r.onstop = () => {
         stream.getTracks().forEach((t) => t.stop());
         if (meter.current) { clearInterval(meter.current.timer); meter.current.ctx.close().catch(() => {}); meter.current = null; }
-        if (peak.current < SILENCE_RMS) {
+        if (peak.current >= 0 && peak.current < SILENCE_RMS) {
           setState("idle"); setField(null); setElapsed(0);
           onError("We didn't hear anything. Check that the right microphone is on, then try again, or type instead.");
           return;

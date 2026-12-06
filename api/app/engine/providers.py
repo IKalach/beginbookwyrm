@@ -108,6 +108,13 @@ class Provider:
 
 
 # ---------------------------------------------------------------- Gemini
+def is_busy_error(e: Exception) -> bool:
+    """True for errors that mean the model is overloaded or timed out, not that the request was wrong."""
+    code = getattr(e, "code", None) or getattr(e, "status_code", None)
+    text = str(e)
+    return code in (429, 500, 503, 504) or any(w in text for w in ("RESOURCE_EXHAUSTED", "UNAVAILABLE", "DEADLINE_EXCEEDED", "high demand"))
+
+
 class GeminiProvider(Provider):
     name = "gemini"
 
@@ -123,7 +130,15 @@ class GeminiProvider(Provider):
 
     def _json(self, model: str, system: str, payload: dict, temperature: float, client=None) -> dict:
         cfg = self.types.GenerateContentConfig(system_instruction=system, temperature=temperature, response_mime_type="application/json")
-        res = (client or self.client).models.generate_content(model=model, contents=json.dumps(payload, ensure_ascii=False), config=cfg)
+        contents = json.dumps(payload, ensure_ascii=False)
+        try:
+            res = (client or self.client).models.generate_content(model=model, contents=contents, config=cfg)
+        except Exception as e:
+            # Busy or slow model (429, 503, 504): try the lighter model once before giving up.
+            backup = self.transcribe_model
+            if not is_busy_error(e) or backup == model:
+                raise
+            res = (client or self.client).models.generate_content(model=backup, contents=contents, config=cfg)
         text = (res.text or "").strip()
         text = re.sub(r"^```(?:json)?|```$", "", text).strip()
         return json.loads(text)

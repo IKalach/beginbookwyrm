@@ -132,3 +132,50 @@ def test_silent_clips_never_reach_the_model(api, settings, monkeypatch):
     assert send(_wav(9000), "audio/wav")["text"].startswith("Okay")  # speech-level audio goes through
     assert send(b"\x1aE\xdf\xa3opus", "audio/webm", level="0.2")["text"].startswith("Okay")
     assert calls == ["audio/wav", "audio/webm"]
+
+
+# ---- the AI model is busy (Gemini 503 / 504): students can still start, and the lighter model is tried once
+
+class _BusyError(Exception):
+    code = 503
+
+
+def test_ready_works_when_the_model_is_busy(api, monkeypatch):
+    from conftest import setup_class_with_student
+    from app.engine import orchestrator
+
+    class Busy:
+        name = "gemini"
+        def turn(self, payload):
+            raise _BusyError("503 UNAVAILABLE: This model is currently experiencing high demand")
+
+    t, k, s, su, a = setup_class_with_student(api)
+    api.read_all(s, a["id"])
+    monkeypatch.setattr(orchestrator, "get_provider", lambda: Busy())
+    r = api.call("POST", f"/reviews/{a['id']}/ready", s)
+    assert r.status_code == 200, r.text
+    r = api.call("POST", f"/reviews/session/{r.json()['id']}/start", s)
+    assert r.status_code == 200, r.text
+    turns = r.json()["turns"]
+    assert turns and turns[0]["role"] == "ai" and a["title"] in turns[0]["text"]
+
+
+def test_gemini_tries_the_lighter_model_once_when_busy():
+    import types as pytypes
+    from app.engine.providers import GeminiProvider, is_busy_error
+    calls = []
+
+    class Models:
+        def generate_content(self, model, contents, config):
+            calls.append(model)
+            if model == "big":
+                raise _BusyError("503 UNAVAILABLE")
+            return pytypes.SimpleNamespace(text='{"question": "Why?"}')
+
+    g = GeminiProvider.__new__(GeminiProvider)
+    g.types = pytypes.SimpleNamespace(GenerateContentConfig=lambda **kw: kw)
+    g.client = pytypes.SimpleNamespace(models=Models())
+    g.transcribe_model = "lite"
+    assert g._json("big", "sys", {}, 0.2) == {"question": "Why?"}
+    assert calls == ["big", "lite"]
+    assert not is_busy_error(ValueError("400 INVALID_ARGUMENT"))

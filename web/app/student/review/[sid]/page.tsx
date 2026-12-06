@@ -7,8 +7,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api, initials } from "@/lib/api";
 import { useLoad } from "@/lib/hooks";
 import { useAuth, useCrumbs } from "@/components/shell";
-import { Badge, Button, Card, Modal, Ring, Seg, Skeleton, Switch, Wyrm, useToast } from "@/components/ui";
-import { CONFIDENCE, MicButton, SpeakButton, confidenceLabel, speak, useDictation, voiceSupported } from "@/components/think-aloud";
+import { Badge, Button, Card, Modal, Ring, Seg, Skeleton, Wyrm, useToast } from "@/components/ui";
+import { CONFIDENCE, MicButton, SpeakButton, confidenceLabel, useDictation, voiceSupported } from "@/components/think-aloud";
 
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
@@ -37,8 +37,6 @@ export default function ReviewSession() {
   const [showThinking, setShowThinking] = useState(true);
   const [confidence, setConfidence] = useState<string>("");
   const [canVoice, setCanVoice] = useState(false);
-  const [voiceMode, setVoiceMode] = useState(false);  // US-26: speak answers and hear questions; on and off at any time
-  const spoken = useRef(-1);
   const used = useRef({ voice: false, typed: false });
   const thinkArea = useRef<HTMLTextAreaElement>(null);
   const [sending, setSending] = useState(false);
@@ -55,18 +53,10 @@ export default function ReviewSession() {
 
   useEffect(() => {
     setCanVoice(voiceSupported());
-    const saved = localStorage.getItem("bw_voice_mode");
-    setVoiceMode(saved != null ? saved === "1" : !!user?.read_aloud);
-  }, [user?.read_aloud]);
-  const toggleVoice = (on: boolean) => { setVoiceMode(on); localStorage.setItem("bw_voice_mode", on ? "1" : "0"); if (!on) window.speechSynthesis?.cancel(); };
-  const mic = voiceMode && s?.voice_allowed && canVoice;
-  /* voice mode reads each new question aloud with the browser's own voice */
-  useEffect(() => {
-    const turns = s?.turns ?? [];
-    const last = turns.length - 1;
-    if (!voiceMode || s?.status !== "active" || last < 0 || turns[last].role !== "ai" || spoken.current === last) return;
-    spoken.current = last; speak(turns[last].text);
-  }, [s?.turns, s?.status, voiceMode]);
+  }, []);
+  // US-26: the microphone is always there when the school allows voice; nothing to switch on
+  const mic = s?.voice_allowed && canVoice;
+  // questions are read aloud only when the student presses the speaker button next to them
   /* US-27: a dropped connection is logged for the teacher; the transcript and timer come back from the server on reconnect */
   useEffect(() => {
     if (s?.status !== "active") return;
@@ -254,7 +244,6 @@ export default function ReviewSession() {
                 <Button variant="primary" icon={ArrowUp} aria-label="Send answer" onClick={() => send()} disabled={!text.trim() || sending || dict.state !== "idle"} style={{ width: 44, height: 44, padding: 0, borderRadius: 14 }} />
               </div>
               <div className="confidence-row">
-                {s.voice_allowed && canVoice && <label className="row" style={{ gap: 8, fontSize: 13 }}><Switch checked={voiceMode} onChange={toggleVoice} label="Voice mode" />Voice mode</label>}
                 <span className="label">How sure are you?</span>
                 <Seg label="How sure are you?" value={confidence} options={CONFIDENCE} onChange={(v) => setConfidence(v === confidence ? "" : v)} />
                 <span className="spacer" />

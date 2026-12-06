@@ -21,7 +21,7 @@ Last updated December 6, 2026.
 ## New on this branch (December 5)
 
 - **Think-aloud channel** adapted from LearnHarness: a thinking box beside each answer (typed or dictated), self-rated confidence, "I don't know yet", a per-outcome learner model fed back into each question, and question "moves" (raise, narrow, press, clarify) that bracket the edge of the student's understanding. See `docs/THINK_ALOUD.md`.
-- **Voice mode (US-26)** pulled in from the stretch list: dictation with word-for-word transcripts (audio never stored), read-aloud of questions, a switch to turn it on and off. Test case ST-35.
+- **Voice mode (US-26)** pulled in from the stretch list: dictation with word-for-word transcripts (audio never stored), read-aloud of questions. The microphone is always on the answer and thinking boxes (no switch); questions are read aloud only when the student presses the speaker button. Test case ST-35.
 - **Tests renumbered to the Verification document.** The handoff's ST numbers didn't match Section 12; `tests/test_verification.py` now has ST-01 to ST-34 as written, including the previously missing ST-01, 04, 05, 06, 07, 08, 11, 14, 18, 21, 25, 28, 31 and 34. See `docs/VERIFICATION.md`.
 - **Gaps the tests exposed, now built:** first-time teacher tutorial with Replay from Help (ST-04), class QR code on the projector and a `/join?code=` link (ST-03, ST-06), the "Other" option with administrator sign-in and the guardian page (ST-01), disconnect and reconnect logging (ST-22), "chapter" text type (ST-07), calibration items checked for ownership and tied to a rubric version (ST-26, ST-29), labels tied to inputs (ST-31), and a fix so an aborted request no longer signs the user out.
 
@@ -41,7 +41,7 @@ Last updated December 6, 2026.
   - Grader calibration with weighted kappa.
   - Survey.
   - Privacy summary and deletion requests.
-- **Tests:** `pytest -q` runs 60 tests against the offline mock model, all passing: every Part 3 test case ST-01 to ST-34 plus ST-35, the think-aloud tests and the authoring tests. Steps that need a person are listed in `docs/VERIFICATION.md`.
+- **Tests:** `pytest -q` runs 62 tests against the offline mock model, all passing: every Part 3 test case ST-01 to ST-34 plus ST-35, the think-aloud tests and the authoring tests. Steps that need a person are listed in `docs/VERIFICATION.md`.
 - **Frontend** (Next.js): every teacher and student screen is wired to the real API.
   - Sign-in.
   - Teacher overview, classes, class page (assignments, roster with accommodations, gradebook, settings), the five-step assignment builder, assignment page (submissions, heat map, calibration, survey), grading review, safety alerts and audit trail.
