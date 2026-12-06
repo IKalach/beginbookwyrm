@@ -215,3 +215,14 @@ def test_readings_keep_the_original_line_layout():
     assert out[0] == prose                                   # wrapped prose is one flowing paragraph again
     assert out[3] == "THE PROLOGUE\n\nEnter Chorus."        # headings stay together, on their own lines
     assert out[4].startswith("CHORUS.\nTwo households, both alike in dignity,\nIn fair Verona")  # every verse line kept
+
+
+def test_contents_entry_is_not_listed_as_a_part():
+    """A play's contents page ends with "ACT V"; the cast list and prologue after it are the opening pages, not Act V."""
+    from app.engine.library import chapters
+    filler = "Words of the play go here, line after line of verse. " * 12
+    contents = "Contents\n\nACT I\nScene I. A street.\n\nACT V\nScene I. Mantua.\n\n"
+    cast = "Dramatis Personae\n\nESCALUS, Prince of Verona.\n" + "THE PROLOGUE\n\n" + filler + "\n\n"
+    acts = "".join(f"ACT {n}\n\nSCENE I. A place.\n\n{filler}\n\n" for n in ("I", "II", "III", "IV", "V"))
+    titles = [c["title"] for c in chapters(contents + cast + acts)]
+    assert titles == ["Opening pages", "ACT I", "ACT II", "ACT III", "ACT IV", "ACT V"]

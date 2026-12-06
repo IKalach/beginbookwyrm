@@ -130,6 +130,12 @@ def _sections(text: str, marks: list[tuple[int, int, str]]) -> list[dict]:
         if end - head_end < 400:
             continue
         out.append({"title": title, "start": start, "end": end, "words": len(text[head_end:end].split())})
+    # A heading that comes back later was a contents-page entry (e.g. the last "ACT V" before the cast list and prologue
+    # of a play): what follows it is the book's opening pages, not that part.
+    later = [x["title"].lower() for x in out]
+    for i, sec in enumerate(out):
+        if sec["title"].lower() in later[i + 1:]:
+            sec["title"] = "Opening pages"
     return out
 
 

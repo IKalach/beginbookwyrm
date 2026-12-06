@@ -1,6 +1,6 @@
 "use client";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowRight, Check, Info, Lock } from "lucide-react";
+import { ArrowRight, Check, Info, Lock, Mic } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
@@ -17,9 +17,13 @@ const SAMPLE = [
 const PROMISES = ["Never gives away answers", "Evidence in the student's words", "Teacher approves every grade"];
 
 // The sample plays once: Bookwyrm "types" (three dots), its question appears, then the student's reply comes in
-// one word at a time with dots after it. The last frame is exactly the static sample, and the box never changes size.
+// as live dictation (mic, waveform, words appearing as they're heard). The last frame is exactly the static sample, and the box never changes size.
 function Dots() {
   return <span className="preview-dots" aria-hidden><i /><i /><i /></span>;
+}
+
+function Listening() {
+  return <span className="preview-voice" aria-hidden><Mic size={12} /><span className="preview-wave"><i /><i /><i /><i /><i /></span></span>;
 }
 
 function Preview() {
@@ -34,7 +38,7 @@ function Preview() {
   useEffect(() => {
     if (stage !== "asked") return;
     if (words >= reply.length) { setStage("done"); return; }
-    const t = setTimeout(() => setWords((w) => w + 1), words === 0 ? 900 : 110);
+    const t = setTimeout(() => setWords((w) => w + 1), words === 0 ? 900 : 230);
     return () => clearTimeout(t);
   }, [stage, words, reply.length]);
 
@@ -49,8 +53,15 @@ function Preview() {
           {stage === "typing"
             ? <p className="preview-bubble ai preview-wait"><Dots /></p>
             : <motion.p className="preview-bubble ai" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.25 }}>{SAMPLE[0].text}</motion.p>}
-          {stage !== "typing" && words > 0 && (
-            <p className="preview-bubble me">{reply.slice(0, words).join(" ")}{stage !== "done" && <> <Dots /></>}</p>
+          {stage !== "typing" && (
+            // the reply arrives like live dictation: a small mic with a moving waveform, words appearing as they're heard,
+            // and the newest word lighter until the next one confirms it (as speech-to-text shows interim words)
+            <p className="preview-bubble me">
+              {reply.slice(0, words).map((w, i) => (
+                <span key={i} className={`preview-word ${stage !== "done" && i === words - 1 ? "interim" : ""}`}>{i ? " " : ""}{w}</span>
+              ))}
+              {stage !== "done" && <> <Listening /></>}
+            </p>
           )}
         </div>
       </div>
@@ -115,7 +126,7 @@ function Auth() {
               <div className="stack" style={{ gap: 24 }}>
                 <div>
                   <h2>{mode === "in" ? "Welcome back!" : "Create your account"}</h2>
-                  <p className="muted" style={{ marginTop: 8 }}>I am a . . .</p>
+                  <p className="muted" style={{ marginTop: 8, fontStyle: "italic" }}>I am a . . .</p>
                 </div>
                 <div className="role-seg"><Seg label="Role" value={role} onChange={setRole} options={[{ value: "student", label: "Student", icon: <StudentIcon /> }, { value: "teacher", label: "Teacher", icon: <TeacherIcon /> }, { value: "other", label: "Other", icon: <OtherIcon /> }]} /></div>
                 <AnimatePresence mode="wait">
