@@ -169,6 +169,17 @@ class ReviewSession(Base):
     learner_model: Mapped[dict] = mapped_column(JSON, default=dict)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     turns = relationship("Turn", order_by="Turn.idx", cascade="all, delete-orphan")
+    clock_state = relationship("SessionClock", uselist=False, cascade="all, delete-orphan")
+
+
+class SessionClock(Base):
+    """Pauses the review timer while the student is away from Bookwyrm (tab or browser closed, another website).
+    Its own table so existing databases get it from create_all without a new column."""
+    __tablename__ = "session_clocks"
+    session_id: Mapped[str] = mapped_column(ForeignKey("review_sessions.id"), primary_key=True)
+    last_seen: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)  # last sign of life from the review or reader page
+    paused_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)  # set when the page says it is closing
+    paused_seconds: Mapped[int] = mapped_column(Integer, default=0)  # total time handed back so far
 
 
 class Turn(Base):

@@ -67,8 +67,9 @@ def _open_session(db: Session, a: Assignment, user: User) -> dict | None:
                                          ReviewSession.status.in_(("ready", "active"))).order_by(ReviewSession.created_at.desc()).first())
     if not s:
         return None
+    orch.here(db, s)  # reading counts as being in the review, so the clock runs (and any time away is given back)
     return {"id": s.id, "status": s.status, "remaining_seconds": orch.remaining_seconds(s), "deadline_at": s.deadline_at,
-            "total_seconds": int((clock.aware(s.deadline_at) - clock.aware(s.started_at)).total_seconds()) if s.deadline_at and s.started_at else None}
+            "total_seconds": _limit_seconds(db, a, s) if s.started_at else None}
 
 
 class Done(BaseModel):
@@ -110,7 +111,8 @@ def session_view(db: Session, s: ReviewSession) -> dict:
     return {"id": s.id, "assignment_id": a.id, "title": a.title, "mode": a.mode, "status": s.status, "non_ai_alternative": s.non_ai_alternative,
             "remaining_seconds": orch.remaining_seconds(s), "deadline_at": s.deadline_at,
             "time_limit_seconds": _limit_seconds(db, a, s),
-            "total_seconds": int((clock.aware(s.deadline_at) - clock.aware(s.started_at)).total_seconds()) if s.deadline_at and s.started_at else None,
+            "total_seconds": _limit_seconds(db, a, s) if s.started_at else None,
+            "paused": orch.paused_since(s) is not None,
             "turns": [_turn_view(t) for t in s.turns] if started else [],
             "coverage": {"total": len(cov), "probed": sum(v != "not_probed" for v in cov.values()), "sufficient": sum(v == "sufficient" for v in cov.values())},
             "can_submit": orch.can_submit(s) if started else False, "paste_allowed": a.mode == "formative",
@@ -148,9 +150,26 @@ def ready(aid: str, user: User = Depends(student), db: Session = Depends(get_db)
 @r.get("/reviews/session/{sid}")
 def get_session(sid: str, user: User = Depends(student), db: Session = Depends(get_db)):
     s = own_session(db, sid, user)
+    orch.here(db, s)
     if s.status == "active" and orch.remaining_seconds(s) == 0 and clock.now() > clock.aware(s.deadline_at) + orch.timedelta(seconds=orch.GRACE_SECONDS):
         _finish(db, s, user)
     return session_view(db, s)
+
+
+@r.post("/reviews/session/{sid}/pause")
+def pause(sid: str, user: User = Depends(student), db: Session = Depends(get_db)):
+    """Sent as the review page closes (tab or browser closed, another website): the timer stops until the student is back."""
+    s = own_session(db, sid, user)
+    orch.pause(db, s)
+    return {"paused": orch.paused_since(s) is not None, "remaining_seconds": orch.remaining_seconds(s)}
+
+
+@r.post("/reviews/session/{sid}/heartbeat")
+def heartbeat(sid: str, user: User = Depends(student), db: Session = Depends(get_db)):
+    """The review or reader page is still open. Missing heartbeats for a while also pause the clock (crash, shut laptop)."""
+    s = own_session(db, sid, user)
+    orch.here(db, s, beat=True)
+    return {"remaining_seconds": orch.remaining_seconds(s)}
 
 
 @r.post("/reviews/session/{sid}/start")
@@ -174,6 +193,7 @@ class TurnIn(BaseModel):
 @r.post("/reviews/session/{sid}/turn")
 def turn(sid: str, body: TurnIn, user: User = Depends(student), db: Session = Depends(get_db)):
     s = own_session(db, sid, user)
+    orch.here(db, s)
     if s.status != "active":
         raise HTTPException(409, "This review is closed.")
     if not body.text.strip() and not body.dont_know:

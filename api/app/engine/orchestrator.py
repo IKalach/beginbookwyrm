@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from .. import clock
 from ..config import get_settings
-from ..models import Assignment, IntegrityEvent, Outcome, PromptLog, Rating, ReviewSession, SafetyAlert, Turn, User, VoiceClip
+from ..models import Assignment, IntegrityEvent, Outcome, PromptLog, Rating, ReviewSession, SafetyAlert, SessionClock, Turn, User, VoiceClip
 from . import guardrails, learner_model
 from .providers import get_provider, timed, words
 from .redact import redact
@@ -26,10 +26,57 @@ def retrieve(a: Assignment, query: str, k: int = 2) -> list[dict]:
     return [{"id": p.idx, "paragraph": p.idx + 1, "text": p.text[:1200]} for p in top]
 
 
+# A page that stops checking in for this long is treated as closed (a crash or a shut laptop sends no goodbye).
+# Long enough that a browser slowing timers in a background tab doesn't pause the clock by mistake.
+AWAY_AFTER = timedelta(seconds=90)
+
+
+def paused_since(s: ReviewSession):
+    """When the student left Bookwyrm, if they are away now; None while they are here."""
+    c = s.clock_state
+    if not c or s.status != "active":
+        return None
+    if c.paused_at:
+        return clock.aware(c.paused_at)
+    if c.last_seen and clock.now() - clock.aware(c.last_seen) > AWAY_AFTER:
+        return clock.aware(c.last_seen)
+    return None
+
+
 def remaining_seconds(s: ReviewSession) -> int | None:
     if not s.deadline_at:
         return None
-    return max(0, int((clock.aware(s.deadline_at) - clock.now()).total_seconds()))
+    at = paused_since(s) or clock.now()  # the clock stands still while the student is away
+    return max(0, int((clock.aware(s.deadline_at) - at).total_seconds()))
+
+
+def pause(db: Session, s: ReviewSession) -> None:
+    """The review page is closing: stop the clock until the student comes back."""
+    if s.status != "active" or not s.deadline_at or remaining_seconds(s) == 0:
+        return
+    c = s.clock_state or SessionClock(session_id=s.id)
+    if not c.paused_at:
+        c.paused_at = paused_since(s) or clock.now()
+    s.clock_state = c
+    db.commit()
+
+
+def here(db: Session, s: ReviewSession, beat: bool = False) -> None:
+    """The student is on the review or the reader: give back any time away, then note that they are here.
+    Missed check-ins only count once the page has started sending them (`beat`), so a client without them never pauses by accident."""
+    if s.status != "active" or not s.deadline_at:
+        return
+    c = s.clock_state or SessionClock(session_id=s.id)
+    s.clock_state = c
+    away = paused_since(s)
+    if away:
+        gap = max(0, int((clock.now() - away).total_seconds()))
+        s.deadline_at = clock.aware(s.deadline_at) + timedelta(seconds=gap)
+        c.paused_seconds = (c.paused_seconds or 0) + gap
+    c.paused_at = None
+    if beat or c.last_seen:
+        c.last_seen = clock.now()
+    db.commit()
 
 
 def _log(db: Session, purpose: str, payload: dict, ms: int):

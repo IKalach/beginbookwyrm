@@ -10,6 +10,7 @@ import { useAuth, useCrumbs } from "@/components/shell";
 import { Badge, Button, Card, Modal, Ring, Seg, Skeleton, Wyrm, useToast } from "@/components/ui";
 import { ParagraphRefs } from "@/components/paragraph-refs";
 import { CONFIDENCE, MicButton, SpeakButton, confidenceLabel, useDictation, voiceSupported } from "@/components/think-aloud";
+import { useReviewPresence } from "@/lib/presence";
 
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
@@ -97,6 +98,9 @@ export default function ReviewSession() {
     return () => clearTimeout(t);
   }, [left, s?.status, reload]);
 
+  // the clock pauses while the student is away from Bookwyrm and resumes, with the time given back, when they return
+  useReviewPresence(sid, s?.status === "active", (r) => { if (r != null) setLeft(r); });
+
   /* tab switches are recorded for the teacher, never graded */
   useEffect(() => {
     if (s?.status !== "active") return;
@@ -165,7 +169,7 @@ export default function ReviewSession() {
           <Wyrm size={48} />
           <div><h1 className="serif" style={{ fontSize: 26, lineHeight: 1 }}>Your question is ready</h1><p className="muted" style={{ marginTop: 12 }}>It stays hidden until you press Start. Then the timer begins.</p></div>
           <div className="grid g3" style={{ width: "100%", textAlign: "left" }}>
-            <div className="callout" style={{ flexDirection: "column", gap: 6 }}><Hourglass /><b style={{ color: "var(--text)" }}>{Math.round((s.remaining_seconds ?? s.time_limit_seconds ?? 0) / 60)} minutes</b>Pace yourself. You&rsquo;ll hear a reminder at 5 and 1 minute.</div>
+            <div className="callout" style={{ flexDirection: "column", gap: 6 }}><Hourglass /><b style={{ color: "var(--text)" }}>{Math.round((s.remaining_seconds ?? s.time_limit_seconds ?? 0) / 60)} minutes</b>Pace yourself. You&rsquo;ll hear a reminder at 5 and 1 minute. If you close Bookwyrm, the timer pauses until you come back.</div>
             <div className="callout" style={{ flexDirection: "column", gap: 6 }}><Lightbulb /><b style={{ color: "var(--text)" }}>Point to the text</b>Answers that quote or name a moment score higher.</div>
             <div className="callout" style={{ flexDirection: "column", gap: 6 }}>{s.paste_allowed ? <Sparkles /> : <ClipboardX />}<b style={{ color: "var(--text)" }}>{s.paste_allowed ? "Practice mode" : "Your own words"}</b>{s.paste_allowed ? "This one doesn't count toward your grade." : "Pasting is off. Leaving the tab is noted for your teacher."}</div>
           </div>
