@@ -608,7 +608,7 @@ function PublishStep({ a, setA, goTo }: any) {
           <Seg value={f.mode} onChange={(v) => setF({ ...f, mode: v, attempts_allowed: v === "summative" ? 1 : 0 })} options={[{ value: "formative", label: "Practice (formative)" }, { value: "summative", label: "Graded (summative)" }]} />
         </Field>
         <Field label={`Time limit: ${f.time_limit_min} minutes`} hint="Students with extended time get more automatically.">
-          <input type="range" min={5} max={30} value={f.time_limit_min} onChange={(e) => setF({ ...f, time_limit_min: parseInt(e.target.value) })} style={{ accentColor: "#d1424b" }} />
+          <input type="range" aria-label="Time limit in minutes" min={5} max={30} value={f.time_limit_min} onChange={(e) => setF({ ...f, time_limit_min: parseInt(e.target.value) })} style={{ accentColor: "var(--accent)", minHeight: 24 }} />
         </Field>
         <div className="grid g3">
           <Field label="Attempts" hint="0 means unlimited."><input className="input tnum" type="number" min={0} max={10} value={f.attempts_allowed} onChange={(e) => setF({ ...f, attempts_allowed: parseInt(e.target.value) || 0 })} /></Field>
