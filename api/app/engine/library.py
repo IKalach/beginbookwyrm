@@ -52,9 +52,12 @@ def _unescape(t: str) -> str:
     return html.unescape(re.sub(r"<[^>]+>", "", t)).strip()
 
 
-def _search_gutenberg(q: str, page: int) -> dict:
+def _search_gutenberg(q: str, page: int, sort: str | None = None) -> dict:
     """Parse gutenberg.org's search results page: one <li class="booklink"> per book."""
-    r = _get(SEARCH, query=q.strip(), start_index=(max(1, page) - 1) * 25 + 1)
+    params = {"query": q.strip(), "start_index": (max(1, page) - 1) * 25 + 1}
+    if sort:
+        params["sort_order"] = sort
+    r = _get(SEARCH, **params)
     page_html = r.content.decode("utf-8", "ignore")
     books = []
     for item in BOOKLINK.findall(page_html):
@@ -69,8 +72,13 @@ def _search_gutenberg(q: str, page: int) -> dict:
     return {"count": len(books), "results": books, "has_more": "start_index=" in page_html and len(books) >= 25}
 
 
-def _search_gutendex(q: str, page: int) -> dict:
-    r = _get(CATALOGUE, timeout=FALLBACK_TIMEOUT, search=q.strip(), languages="en", page=max(1, page))
+def _search_gutendex(q: str, page: int, topic: str | None = None) -> dict:
+    params = {"languages": "en", "page": max(1, page)}
+    if q.strip():
+        params["search"] = q.strip()
+    if topic:
+        params["topic"] = topic  # Gutendex matches this against subjects and bookshelves; results come most downloaded first
+    r = _get(CATALOGUE, timeout=FALLBACK_TIMEOUT, **params)
     data = r.json()
     books = [_book(b) for b in data.get("results", []) if not b.get("copyright")]
     for b in books:
@@ -86,6 +94,45 @@ def search(q: str, page: int = 1) -> dict:
     except LibraryError:
         pass
     return _search_gutendex(q, page)
+
+
+# Shelves a teacher can browse without a title in mind: (id, label, Gutenberg subject words). None means the whole catalogue.
+TOPICS = [
+    ("popular", "Most popular", None),
+    ("short-stories", "Short stories", "Short stories"),
+    ("poetry", "Poetry", "Poetry"),
+    ("drama", "Plays", "Drama"),
+    ("gothic", "Gothic and horror", "Horror tales"),
+    ("science-fiction", "Science fiction", "Science fiction"),
+    ("adventure", "Adventure", "Adventure stories"),
+    ("mythology", "Myths and legends", "Mythology"),
+    ("slave-narratives", "Slave narratives", "Slave narratives"),
+    ("us-history", "American history", "United States -- History"),
+    ("world-history", "World history", "History"),
+    ("speeches", "Speeches", "Speeches"),
+    ("politics", "Government and politics", "Political science"),
+    ("philosophy", "Philosophy", "Philosophy"),
+]
+_TOPIC = {t[0]: t[2] for t in TOPICS}
+
+
+def topics() -> list[dict]:
+    return [{"id": i, "label": label} for i, label, _ in TOPICS]
+
+
+def browse(topic: str = "popular", page: int = 1) -> dict:
+    """Books on one shelf, most downloaded first. Only the shelf's subject words leave the server."""
+    if topic not in _TOPIC:
+        raise LibraryError("unknown topic")
+    subject = _TOPIC[topic]
+    try:
+        # gutenberg.org's search takes "s." for a subject and "l." for a language
+        res = _search_gutenberg(f"s.{subject} l.en" if subject else "l.en", page, sort="downloads")
+        if res["results"]:
+            return res
+    except LibraryError:
+        pass
+    return _search_gutendex("", page, topic=subject)
 
 
 def strip_boilerplate(raw: str) -> str:
