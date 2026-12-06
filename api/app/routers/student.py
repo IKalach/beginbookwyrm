@@ -57,7 +57,18 @@ def reader(aid: str, user: User = Depends(student), db: Session = Depends(get_db
             "guide": guide_for(a.text_type), "due_at": due_for(db, a, user),
             "time_limit_min": round(a.time_limit_min * (user.extended_time or 1.0)), "base_time_min": a.time_limit_min,
             "extended": (user.extended_time or 1) > 1, "attempts_allowed": a.attempts_allowed, "read_aloud": user.read_aloud,
-            "ready_enabled": ok, "ready_reason": why, "paste_allowed": a.mode == "formative"}
+            "ready_enabled": ok, "ready_reason": why, "paste_allowed": a.mode == "formative",
+            "current_session": _open_session(db, a, user)}
+
+
+def _open_session(db: Session, a: Assignment, user: User) -> dict | None:
+    """A review the student has opened but not finished, so the reader can show its timer and a way back to it."""
+    s = (db.query(ReviewSession).filter(ReviewSession.assignment_id == a.id, ReviewSession.student_id == user.id,
+                                         ReviewSession.status.in_(("ready", "active"))).order_by(ReviewSession.created_at.desc()).first())
+    if not s:
+        return None
+    return {"id": s.id, "status": s.status, "remaining_seconds": orch.remaining_seconds(s), "deadline_at": s.deadline_at,
+            "total_seconds": int((clock.aware(s.deadline_at) - clock.aware(s.started_at)).total_seconds()) if s.deadline_at and s.started_at else None}
 
 
 class Done(BaseModel):
@@ -86,12 +97,19 @@ def own_session(db: Session, sid: str, user: User) -> ReviewSession:
     return s
 
 
+def _limit_seconds(db: Session, a: Assignment, s: ReviewSession) -> int:
+    """The full time this student gets (with any extended time), shown before the timer starts."""
+    u = db.get(User, s.student_id)
+    return int(a.time_limit_min * 60 * ((u.extended_time if u else 1.0) or 1.0))
+
+
 def session_view(db: Session, s: ReviewSession) -> dict:
     a = db.get(Assignment, s.assignment_id)
     started = s.status != "ready"
     cov = s.coverage or {}
     return {"id": s.id, "assignment_id": a.id, "title": a.title, "mode": a.mode, "status": s.status, "non_ai_alternative": s.non_ai_alternative,
             "remaining_seconds": orch.remaining_seconds(s), "deadline_at": s.deadline_at,
+            "time_limit_seconds": _limit_seconds(db, a, s),
             "total_seconds": int((clock.aware(s.deadline_at) - clock.aware(s.started_at)).total_seconds()) if s.deadline_at and s.started_at else None,
             "turns": [_turn_view(t) for t in s.turns] if started else [],
             "coverage": {"total": len(cov), "probed": sum(v != "not_probed" for v in cov.values()), "sufficient": sum(v == "sufficient" for v in cov.values())},

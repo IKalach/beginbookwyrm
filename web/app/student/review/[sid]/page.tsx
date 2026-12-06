@@ -44,12 +44,10 @@ export default function ReviewSession() {
   // the reading itself (never outcomes or rubric), so a question's "paragraph 3" can show that paragraph
   const { data: reading } = useLoad<any>(s?.assignment_id ? `/reader/${s.assignment_id}` : null);
   const [text, setText] = useState("");
-  const [thinking, setThinking] = useState("");
-  const [showThinking, setShowThinking] = useState(true);
   const [confidence, setConfidence] = useState<string>("");
+  const [needSure, setNeedSure] = useState(false); // every answer needs a "how sure" choice
   const [canVoice, setCanVoice] = useState(false);
   const used = useRef({ voice: false, typed: false });
-  const thinkArea = useRef<HTMLTextAreaElement>(null);
   const [sending, setSending] = useState(false);
   const [left, setLeft] = useState<number | null>(null);
   const [announce, setAnnounce] = useState("");
@@ -82,10 +80,9 @@ export default function ReviewSession() {
     window.addEventListener("offline", off); window.addEventListener("online", on);
     return () => { window.removeEventListener("offline", off); window.removeEventListener("online", on); };
   }, [s?.status, sid, reload, toast]);
-  const addSpoken = useCallback((field: "answer" | "thinking", said: string) => {
+  const addSpoken = useCallback((_field: "answer" | "thinking", said: string) => {
     used.current.voice = true;
-    const join = (prev: string) => (prev.trim() ? `${prev.trimEnd()} ${said}` : said);
-    if (field === "answer") setText(join); else { setThinking(join); setShowThinking(true); }
+    setText((prev) => (prev.trim() ? `${prev.trimEnd()} ${said}` : said));
   }, []);
   const onVoiceError = useCallback((m: string) => toast(m, "err"), [toast]);
   const dict = useDictation(sid, s?.max_voice_seconds ?? 180, addSpoken, onVoiceError);
@@ -124,18 +121,18 @@ export default function ReviewSession() {
   const send = useCallback(async (dontKnow = false) => {
     const t = text.trim();
     if ((!t && !dontKnow) || sending || dict.state !== "idle") return;
+    if (!dontKnow && !confidence) { setNeedSure(true); return; }
     const typed = typedFrom.current ? (Date.now() - typedFrom.current) / 1000 : null;
-    const th = thinking.trim();
     const conf = confidence && !dontKnow ? Number(confidence) : null;
     const mode = used.current.voice ? (used.current.typed ? "mixed" : "voice") : "typed";
-    setSending(true); setText(""); setThinking(""); setConfidence(""); typedFrom.current = null; used.current = { voice: false, typed: false };
-    setS((x: any) => ({ ...x, turns: [...x.turns, { role: "student", text: t || "I don't know yet.", thinking: th, confidence: conf, dont_know: dontKnow }] }));
+    setSending(true); setText(""); setConfidence(""); setNeedSure(false); typedFrom.current = null; used.current = { voice: false, typed: false };
+    setS((x: any) => ({ ...x, turns: [...x.turns, { role: "student", text: t || "I don't know yet.", confidence: conf, dont_know: dontKnow }] }));
     try {
-      const r = await api<any>(`/reviews/session/${sid}/turn`, { body: { text: t, typed_seconds: typed, thinking: th, confidence: conf, dont_know: dontKnow, input_mode: mode } });
+      const r = await api<any>(`/reviews/session/${sid}/turn`, { body: { text: t, typed_seconds: typed, confidence: conf, dont_know: dontKnow, input_mode: mode } });
       setFresh(r.turns.length - 1); setS(r);
       if (r.closed) toast("Time is up. Your review was submitted.", "info");
     } catch (e: any) { toast(e.message, "err"); reload(); } finally { setSending(false); setTimeout(() => area.current?.focus(), 50); }
-  }, [text, thinking, confidence, sending, sid, toast, reload, dict.state]);
+  }, [text, confidence, sending, sid, toast, reload, dict.state]);
 
   const submit = async () => {
     setSubmitting(true);
@@ -168,7 +165,7 @@ export default function ReviewSession() {
           <Wyrm size={48} />
           <div><h1 className="serif" style={{ fontSize: 26, lineHeight: 1 }}>Your question is ready</h1><p className="muted" style={{ marginTop: 12 }}>It stays hidden until you press Start. Then the timer begins.</p></div>
           <div className="grid g3" style={{ width: "100%", textAlign: "left" }}>
-            <div className="callout" style={{ flexDirection: "column", gap: 6 }}><Hourglass /><b style={{ color: "var(--text)" }}>{mmss(s.remaining_seconds)} minutes</b>Pace yourself. You&rsquo;ll hear a reminder at 5 and 1 minute.</div>
+            <div className="callout" style={{ flexDirection: "column", gap: 6 }}><Hourglass /><b style={{ color: "var(--text)" }}>{Math.round((s.remaining_seconds ?? s.time_limit_seconds ?? 0) / 60)} minutes</b>Pace yourself. You&rsquo;ll hear a reminder at 5 and 1 minute.</div>
             <div className="callout" style={{ flexDirection: "column", gap: 6 }}><Lightbulb /><b style={{ color: "var(--text)" }}>Point to the text</b>Answers that quote or name a moment score higher.</div>
             <div className="callout" style={{ flexDirection: "column", gap: 6 }}>{s.paste_allowed ? <Sparkles /> : <ClipboardX />}<b style={{ color: "var(--text)" }}>{s.paste_allowed ? "Practice mode" : "Your own words"}</b>{s.paste_allowed ? "This one doesn't count toward your grade." : "Pasting is off. Leaving the tab is noted for your teacher."}</div>
           </div>
@@ -226,25 +223,15 @@ export default function ReviewSession() {
           </div>
           {!closed && (
             <div className="composer">
-              <div className={`think-box ${showThinking ? "open" : ""}`}>
-                <button type="button" className="think-toggle" aria-expanded={showThinking} onClick={() => setShowThinking((v) => !v)}>
-                  <Brain size={16} /><span>Think out loud</span><span className="hint">Optional. What you notice, what you&rsquo;re unsure of, how you got there.</span>
-                  <ChevronDown size={16} className="chev" />
-                </button>
-                {showThinking && (
-                  <div className="think-row">
-                    <textarea ref={thinkArea} rows={2} value={thinking} disabled={sending} aria-label="Your thinking"
-                      placeholder="Messy is fine. &ldquo;I'm not sure, but I think&hellip; because&hellip;&rdquo;" onPaste={onPaste}
-                      onChange={(e) => { used.current.typed = true; setThinking(e.target.value); e.target.style.height = "auto"; e.target.style.height = `${e.target.scrollHeight}px`; }} />
-                    {mic && (
-                      <MicButton label="Say your thinking out loud" active={dict.state === "recording" && dict.field === "thinking"} busy={dict.state === "transcribing" && dict.field === "thinking"}
-                        disabled={sending || (dict.state !== "idle" && dict.field !== "thinking")} elapsed={dict.elapsed} level={dict.level} onStart={() => dict.start("thinking")} onStop={dict.stop} />
-                    )}
-                  </div>
-                )}
+              {/* think-aloud is how we ask students to answer, not a separate box: the whole thought process is the evidence */}
+              <div className="think-box open think-note">
+                <div className="think-toggle" role="note">
+                  <Brain size={16} /><span>Think out loud as you answer</span>
+                  <span className="hint">Say everything that comes to mind: what you notice, what you&rsquo;re unsure of, and how you got there. Your whole thought process guides your answer.</span>
+                </div>
               </div>
               <div className="composer-box">
-                <textarea ref={area} rows={1} value={text} disabled={sending} placeholder="Your answer, in your own words. Point to a moment in the text."
+                <textarea ref={area} rows={1} value={text} disabled={sending} placeholder="Talk it through in your own words. Point to a moment in the text."
                   aria-label="Your answer" onPaste={onPaste}
                   onChange={(e) => { if (!typedFrom.current) typedFrom.current = Date.now(); used.current.typed = true; setText(e.target.value); e.target.style.height = "auto"; e.target.style.height = `${e.target.scrollHeight}px`; }}
                   onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }} />
@@ -252,11 +239,11 @@ export default function ReviewSession() {
                   <MicButton label="Say your answer" active={dict.state === "recording" && dict.field === "answer"} busy={dict.state === "transcribing" && dict.field === "answer"}
                     disabled={sending || (dict.state !== "idle" && dict.field !== "answer")} elapsed={dict.elapsed} level={dict.level} onStart={() => dict.start("answer")} onStop={dict.stop} />
                 )}
-                <Button variant="primary" icon={ArrowUp} aria-label="Send answer" onClick={() => send()} disabled={!text.trim() || sending || dict.state !== "idle"} style={{ width: 44, height: 44, padding: 0, borderRadius: 14 }} />
+                <Button variant="primary" icon={ArrowUp} aria-label="Send answer" onClick={() => send()} disabled={!text.trim() || sending || dict.state !== "idle"} title={confidence ? "Send answer" : "Pick how sure you are first"} style={{ width: 44, height: 44, padding: 0, borderRadius: 14 }} />
               </div>
               <div className="confidence-row">
-                <span className="label">How sure are you?</span>
-                <Seg label="How sure are you?" value={confidence} options={CONFIDENCE} onChange={(v) => setConfidence(v === confidence ? "" : v)} />
+                <span className="label">How sure are you?{needSure && <span className="error-text" role="alert" style={{ marginLeft: 8 }}>Pick one to send your answer.</span>}</span>
+                <Seg label="How sure are you?" value={confidence} options={CONFIDENCE} onChange={(v) => { setConfidence(v); setNeedSure(false); }} />
                 <span className="spacer" />
                 <Button size="sm" variant="ghost" icon={CircleHelp} disabled={sending || dict.state !== "idle"} onClick={() => send(true)}>I don&rsquo;t know yet</Button>
               </div>

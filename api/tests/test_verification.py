@@ -770,7 +770,7 @@ def test_st35_voice_mode(api):
     t, k, s, su, a = setup_class_with_student(api)
     sid = start_review(api, s, a["id"])
     view = api.call("GET", f"/reviews/session/{sid}", s).json()
-    assert view["voice_allowed"] is True  # the review shows the microphone on both boxes; there is no switch
+    assert view["voice_allowed"] is True  # the review shows the microphone on the answer box; there is no switch
     r = api.call("POST", f"/reviews/session/{sid}/transcribe", s, files={"audio": ("clip.webm", b"\x1a\x45\xdf\xa3audio", "audio/webm")},
                  data={"field": "answer", "seconds": "5"})
     said = r.json()["text"]

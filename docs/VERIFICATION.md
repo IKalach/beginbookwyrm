@@ -69,7 +69,7 @@ US-26 was a stretch story ("Written when pulled in"). This branch pulls it in, s
 | | |
 |---|---|
 | **Preconditions** | A summative review in progress; a student on Chrome, Edge and Safari with a microphone. |
-| **Steps** | 1. Open a review and check the microphone is on the answer and thinking boxes without switching anything on. 2. Press the microphone on the answer box, speak, then stop. 3. Edit the transcript and send it. 4. Check what the server stored. 5. Repeat in Chrome, Edge and Safari. |
+| **Steps** | 1. Open a review and check the microphone is on the answer box without switching anything on. 2. Press the microphone on the answer box, speak, then stop. 3. Edit the transcript and send it. 4. Check what the server stored. 5. Repeat in Chrome, Edge and Safari. |
 | **Expected results** | The microphone is there from the start. Nothing is read aloud until the student presses the speaker button. The transcript appears in the answer box and nothing is sent until the student presses Send. The teacher sees the sent answer and, beside it, the word-for-word transcript. Only the transcript is stored, never the audio. It works in all three browsers. |
 | **Traces to** | US-26 AC1 to AC4 |
 

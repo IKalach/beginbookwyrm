@@ -268,7 +268,8 @@ table.t { width: 100%; border-collapse: collapse; font-size: 14px; }
 .passage .pn { font-size: 12px; color: var(--faint); text-align: right; padding-top: 5px; font-variant-numeric: tabular-nums; }
 .passage p { white-space: pre-line; font-family: var(--serif); font-weight: 400; font-size: var(--read-size, 19px); line-height: 1.7; color: var(--text); }
 .passage.flash { background: #fbf3e4; }
-.term { border-bottom: 1px dotted var(--accent); cursor: help; }
+.term { border-bottom: 1px dotted var(--accent); cursor: pointer; border-radius: 2px; }
+.term:hover, .term[aria-expanded="true"] { background: var(--accent-soft); }
 
 /* ------------------------------------------------------------- convo */
 .convo-shell { display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: var(--s5); height: calc(100vh - 130px); }
@@ -510,7 +511,11 @@ a.card:hover, button.card:hover { transform: translateY(-3px); border-color: #f3
 .para-ref:hover, .para-ref[aria-expanded="true"] { color: var(--accent-dark); }
 .para-pane { position: fixed; z-index: 70; width: min(420px, calc(100vw - 16px)); display: flex; flex-direction: column; gap: var(--s3); padding: var(--s4); border-radius: var(--r-lg); background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-lg, 0 24px 48px -12px rgba(40, 20, 22, 0.25)); }
 .para-pane.up { transform: translateY(-100%); }
-.para-pane-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); }
+.para-pane-head { display: flex; align-items: center; gap: var(--s1); }
+.para-pane-head .icon-btn { width: 30px; height: 30px; }
+.para-pane.pinned { box-shadow: 0 0 0 1px var(--accent-soft), 0 24px 48px -12px rgba(40, 20, 22, 0.25); }
+.para-pane.pinned .para-pane-head { cursor: grab; touch-action: none; user-select: none; }
+.para-pane.pinned .para-pane-head:active { cursor: grabbing; }
 .para-pane-body { max-height: 240px; overflow-y: auto; display: flex; flex-direction: column; gap: var(--s3); }
 .para-pane-body p { white-space: pre-line; font-family: var(--serif); font-size: 16px; line-height: 1.6; color: var(--text); }
 .para-pane-body .pn { display: block; font-family: var(--sans, inherit); font-size: 12px; color: var(--faint); }
@@ -537,3 +542,22 @@ a.card:hover, button.card:hover { transform: translateY(-3px); border-color: #f3
 .preview-wave i:nth-child(4) { animation-delay: 0.45s; }
 .preview-wave i:nth-child(5) { animation-delay: 0.6s; }
 @keyframes wave { 0%, 100% { transform: scaleY(0.3); } 50% { transform: scaleY(1); } }
+
+/* think-aloud reminder above the answer box (not an input) */
+.think-note .think-toggle { cursor: default; align-items: flex-start; flex-wrap: wrap; row-gap: 2px; }
+.think-note .think-toggle svg { margin-top: 2px; color: var(--accent); }
+.think-note .think-toggle .hint { white-space: normal; flex: 1 1 100%; padding-left: 24px; }
+
+/* study-term card */
+.term-card { position: fixed; z-index: 70; width: min(300px, calc(100vw - 16px)); display: flex; flex-direction: column; gap: var(--s1); padding: var(--s3) var(--s4); border-radius: var(--r-lg); background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); font-family: var(--sans); }
+.term-card.up { transform: translateY(-100%); }
+.term-card-label { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--accent); }
+.term-card b { font-family: var(--serif); font-size: 20px; font-weight: 600; line-height: 1.2; color: var(--text); }
+.term-card .term-card-def { font-family: var(--sans); font-size: 14px; line-height: 1.5; color: var(--muted); }
+
+/* reader focus mode: only the text */
+body.focus-mode .side, body.focus-mode .top, body.focus-mode .side-backdrop, body.focus-mode .reader-aside { display: none !important; }
+body.focus-mode .shell { grid-template-columns: 1fr; }
+body.focus-mode .split { grid-template-columns: minmax(0, 760px) !important; justify-content: center; padding-top: var(--s6); }
+.focus-exit { position: fixed; top: var(--s4); right: var(--s4); z-index: 50; }
+.link-btn { background: none; border: 0; padding: 0; font: inherit; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }

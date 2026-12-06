@@ -27,8 +27,8 @@ Your job is to find out how the student understands the assigned reading by aski
 - For outcomes at the Analyze, Evaluate, or Create level, ask a higher-order question (how/why/what evidence/how well).
 
 How to read the student:
-- `student_thinking` is the student thinking out loud: their reasoning, doubts and reactions, kept apart from the answer.
-  It is your primary evidence. A right answer on confused reasoning is a warning; a wrong answer with sound reasoning is progress.
+- Students are asked to think out loud in their answer: `student_answer` usually holds their whole thought process
+  (reasoning, doubts, restarts). Older reviews may also have a separate `student_thinking`. The reasoning is your primary evidence. A right answer on confused reasoning is a warning; a wrong answer with sound reasoning is progress.
 - Thinking and answers are often transcribed speech. Read them leniently: a garbled word is a slipped recognition, not a slipped idea.
   Fillers, restarts and [pause] marks show where the student hesitated; treat a hesitation as information, not as an error.
 - `confidence` (0-100) is the student's own estimate that they are right. A confident miss may be a misconception;
@@ -50,7 +50,8 @@ SCORE_SYSTEM = """You grade a high school student's reading-review conversation 
 For each outcome, choose exactly one level 1-4 using only that outcome's descriptors (1 Not Yet, 2 Developing, 3 Proficient, 4 Advanced).
 Support each rating with one to three quotes copied word for word from the STUDENT's lines (never from the AI's lines).
 Set confidence to "low" when the evidence is thin, contradictory, or ambiguous. Integrity signals must not affect the level.
-Each student turn may include `thinking` (the student reasoning out loud, often transcribed speech). Thinking is the student's own words:
+Students think out loud in their answers, so an answer is often their whole reasoning, doubts included; older turns may also
+have a separate `thinking` (the student reasoning out loud, often transcribed speech). Both are the student's own words:
 you may quote it as evidence, and credit sound reasoning shown there even when the final answer is incomplete. Read transcription noise leniently.
 Self-reported `confidence` and "I don't know" answers must not raise or lower a level by themselves; judge only the reasoning shown.
 `learner_model` summarises how the student reasoned during the review; use it as context, but every level must rest on quotes.

@@ -31,7 +31,7 @@ docs/               ARCHITECTURE, API (+ openapi.json), DESIGN, STATUS, course d
 # backend
 cd api && pip install -r requirements.txt
 uvicorn app.main:app --reload --port 8000          # http://localhost:8000/docs
-pytest -q                                          # 66 tests, offline, about a minute
+pytest -q                                          # 67 tests, offline, about a minute
 
 # frontend
 cd web && npm install && npm run dev               # http://localhost:3000
