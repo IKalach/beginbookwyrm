@@ -4,6 +4,9 @@ Two calls exist:
   turn(payload)  -> {"category", "coverage", "question", "passage_ids", "targets_higher_order"}
   score(payload) -> {"ratings": [{"outcome": i, "level": 1-4, "quotes": [...], "rationale": str, "confidence": "high"|"low"}]}
   transcribe(audio, mime) -> {"text": verbatim transcript with fillers, restarts and [pause] marks kept, "pauses": int}
+  draft(payload)    -> {"outcomes": [{"text", "level", "weight", "descriptors": {"1".."4": str}}], "terms": [{"term", "definition"}],
+                        "checkpoints": [{"prompt", "required"}]}   (teacher authoring help; never sees student data)
+  complete(payload) -> {"text": str, "level": Bloom level or ""}   (fills or finishes one builder field)
 Payloads never contain names or emails: the caller redacts them first.
 """
 import json
@@ -12,7 +15,7 @@ import time
 
 from ..config import get_settings
 from . import guardrails
-from .verbs import HIGHER_ORDER
+from .verbs import HIGHER_ORDER, LEVELS, MEASURABLE, VAGUE, default_descriptors, guide_for
 
 TURN_SYSTEM = """You are Bookwyrm, a Socratic reading-review partner for a high school English or social studies class.
 Your job is to find out how the student understands the assigned reading by asking questions. Rules you never break:
@@ -60,8 +63,36 @@ and write [pause] where the student stops for about two seconds or more. If noth
 Return only the transcript text."""
 
 
+AUTHOR_SYSTEM = """You help a high school English or social studies teacher build a reading review in Bookwyrm.
+Students read the text, then talk with an AI that asks Socratic questions; the AI later suggests a 1-4 level per learning outcome,
+quoting the student's words. So every outcome must be something a student can SHOW in a short conversation about this text.
+Best practice you always follow:
+- Write outcomes as "Students will <one measurable verb> <specific content from this text>". One verb per outcome.
+- Use Bloom's revised taxonomy (Anderson & Krathwohl, 2001): Remember, Understand, Apply, Analyze, Evaluate, Create.
+  Pick the verb from the level: Remember identify/recall/define; Understand explain/summarize/interpret/describe;
+  Apply apply/use/illustrate/relate; Analyze analyze/compare/contrast/examine; Evaluate evaluate/judge/justify/argue/assess/critique;
+  Create compose/design/propose/construct.
+- Never use vague verbs that can't be observed: understand, know, learn, appreciate, be aware of, grasp, realize, comprehend.
+- Name the specific element of THIS text (a character, device, claim, theme, structure), not a generic skill.
+- Mix levels: usually one Understand outcome and the rest Analyze or Evaluate, unless the teacher asks otherwise.
+- Rubric descriptors are parallel across the four levels and describe observable evidence:
+  1 Not Yet (no relevant evidence or misreads the text), 2 Developing (general claim, little or no text support),
+  3 Proficient (meets the outcome with specific, accurate details or quotations), 4 Advanced (meets Proficient and goes further:
+  connects parts of the text, weighs another reading, or explains the author's purpose). One or two sentences each.
+- Study terms are words or concepts from the text a student may not know, with a short student-friendly definition.
+- Checkpoints are short tasks a student ticks off while reading ("Find two places where..."). They point to the text and never give answers.
+- Plain, formal language suited to a school. Never write model answers or interpretations a student could copy.
+Return JSON only."""
+
+
 class Provider:
     name = "base"
+
+    def draft(self, payload: dict) -> dict:
+        raise NotImplementedError
+
+    def complete(self, payload: dict) -> dict:
+        raise NotImplementedError
 
     def turn(self, payload: dict) -> dict:
         raise NotImplementedError
@@ -82,11 +113,13 @@ class GeminiProvider(Provider):
         from google.genai import types
         self.types = types
         self.client = genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=int(timeout * 1000)))
+        # authoring calls read long texts, so they get a longer timeout than the timed student conversation
+        self.author_client = genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=int(max(timeout, 60) * 1000)))
         self.chat_model, self.scoring_model = chat_model, scoring_model
 
-    def _json(self, model: str, system: str, payload: dict, temperature: float) -> dict:
+    def _json(self, model: str, system: str, payload: dict, temperature: float, client=None) -> dict:
         cfg = self.types.GenerateContentConfig(system_instruction=system, temperature=temperature, response_mime_type="application/json")
-        res = self.client.models.generate_content(model=model, contents=json.dumps(payload, ensure_ascii=False), config=cfg)
+        res = (client or self.client).models.generate_content(model=model, contents=json.dumps(payload, ensure_ascii=False), config=cfg)
         text = (res.text or "").strip()
         text = re.sub(r"^```(?:json)?|```$", "", text).strip()
         return json.loads(text)
@@ -98,6 +131,14 @@ class GeminiProvider(Provider):
     def score(self, payload: dict) -> dict:
         ask = dict(payload, instructions="Return {\"ratings\": [{\"outcome\": outcome index, \"level\": 1-4, \"quotes\": [1-3 verbatim student quotes], \"rationale\": one plain-language sentence addressed to the student, \"confidence\": high|low, \"revisit\": a short phrase from the text the student should reread, or empty}]}")
         return self._json(self.scoring_model, SCORE_SYSTEM, ask, 0.0)
+
+    def draft(self, payload: dict) -> dict:
+        ask = dict(payload, instructions="Draft the assignment. Return {\"outcomes\": [{\"text\": outcome, \"level\": Bloom level, \"weight\": 1.0, \"descriptors\": {\"1\": Not Yet, \"2\": Developing, \"3\": Proficient, \"4\": Advanced}}] (exactly outcome_count items), \"terms\": [{\"term\": word, \"definition\": student-friendly definition}] (3 to 6), \"checkpoints\": [{\"prompt\": task, \"required\": true|false}] (2 to 4)}. If teacher_goals is given, build the outcomes around it.")
+        return self._json(self.chat_model, AUTHOR_SYSTEM, ask, 0.3, self.author_client)
+
+    def complete(self, payload: dict) -> dict:
+        ask = dict(payload, instructions="Fill in or finish the one field named in `field`, keeping what the teacher already wrote where it is sound and fixing it where it breaks the best practices. `draft` is what the teacher has typed so far (may be empty). Return {\"text\": the finished field, \"level\": for an outcome, its Bloom level, otherwise empty}.")
+        return self._json(self.chat_model, AUTHOR_SYSTEM, ask, 0.3, self.author_client)
 
     def transcribe(self, audio: bytes, mime: str) -> dict:
         part = self.types.Part.from_bytes(data=audio, mime_type=mime)
@@ -188,6 +229,87 @@ class MockProvider(Provider):
         if not audio:
             return {"text": "", "pauses": 0}
         return {"text": "Um, I think the narrator keeps saying he's calm — no, he says he's not mad [pause] but he hears the heart, so maybe he is.", "pauses": 1}
+
+    # -------------------------------------------------- authoring (deterministic templates built from the text)
+    TEMPLATES = {
+        "Remember": "Students will identify the key events and people in {title}.",
+        "Understand": "Students will explain the central idea of {title} in their own words.",
+        "Apply": "Students will relate a choice made in {title} to a situation outside the text.",
+        "Analyze": "Students will analyze how the author uses {focus} to shape the meaning of {title}.",
+        "Evaluate": "Students will evaluate how convincingly {title} develops {focus}, using evidence from the text.",
+        "Create": "Students will propose an alternative ending for {title} that stays true to its characters.",
+    }
+
+    @staticmethod
+    def _keywords(text: str, n: int = 6) -> list[str]:
+        counts: dict[str, int] = {}
+        for w in words(text):
+            if len(w) > 4:
+                counts[w] = counts.get(w, 0) + 1
+        return [w for w, _ in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))[:n]]
+
+    def draft(self, p: dict) -> dict:
+        title = p.get("title") or "the reading"
+        text = " ".join(x["text"] for x in p.get("passages", []))
+        keys = self._keywords(text)
+        goals = (p.get("teacher_goals") or "").strip()
+        focus = f"the idea of {keys[0]}" if keys else "word choice"
+        n = max(1, min(6, int(p.get("outcome_count") or 3)))
+        levels = (["Understand", "Analyze", "Evaluate", "Apply", "Remember", "Create"])[:n]
+        outs = []
+        for i, lvl in enumerate(levels):
+            t = self.TEMPLATES[lvl].format(title=title, focus=focus)
+            if i == 0 and goals:
+                t = self._fix_outcome(goals, "Analyze", title)[0]
+                lvl = self._fix_outcome(goals, "Analyze", title)[1]
+            outs.append({"text": t, "level": lvl, "weight": 1.0, "descriptors": {str(k): v for k, v in default_descriptors(t).items()}})
+        terms = [{"term": k, "definition": f"A word that matters in {title}. Use the sentence around it to work out the meaning."} for k in keys[:4]]
+        g = guide_for(p.get("text_type") or "short story")
+        cps = [{"prompt": g["during"], "required": True}, {"prompt": f"Mark one line that shows {focus}.", "required": True},
+               {"prompt": g["after"], "required": False}]
+        return {"outcomes": outs, "terms": terms, "checkpoints": cps}
+
+    @staticmethod
+    def _fix_outcome(draft: str, level: str, title: str) -> tuple[str, str]:
+        """Turn a teacher's partial outcome into 'Students will <measurable verb> <content>' and name its level."""
+        t = re.sub(r"\s+", " ", draft).strip().rstrip(".")
+        t = re.sub(r"^(?:students? (?:will|should|can)(?: be able to)?|swbat|to)\s+", "", t, flags=re.I)
+        low = t.lower()
+        for lvl, verbs in MEASURABLE.items():
+            for v in verbs:
+                if re.match(rf"{v}\b", low):
+                    return f"Students will {t[0].lower() + t[1:]}.", lvl
+        lvl = level if level in LEVELS else "Analyze"
+        verb = MEASURABLE[lvl][0]
+        for v in sorted(VAGUE, key=len, reverse=True):
+            if low.startswith(v):
+                t = t[len(v):].strip()
+                break
+        if len(t.split()) < 3:
+            t = f"how {t or 'the author'} shapes the meaning of {title}"
+        if lvl in HIGHER_ORDER and "evidence" not in t.lower():
+            t += ", using evidence from the text"
+        return f"Students will {verb} {t[0].lower() + t[1:]}.", lvl
+
+    def complete(self, p: dict) -> dict:
+        field, draft, title = p.get("field"), (p.get("draft") or "").strip(), p.get("title") or "the reading"
+        if field == "outcome":
+            if not draft:
+                lvl = p.get("level") if p.get("level") in LEVELS else "Analyze"
+                text = " ".join(x["text"] for x in p.get("passages", []))
+                keys = self._keywords(text, 1)
+                return {"text": self.TEMPLATES[lvl].format(title=title, focus=f"the idea of {keys[0]}" if keys else "word choice"), "level": lvl}
+            text, lvl = self._fix_outcome(draft, p.get("level") or "", title)
+            return {"text": text, "level": lvl}
+        if field == "descriptor":
+            d = default_descriptors(p.get("outcome") or f"Students will explain {title}.")
+            base = d.get(int(p.get("rubric_level") or 3), d[3])
+            return {"text": draft if len(draft.split()) > 12 else base, "level": ""}
+        if field == "term":
+            return {"text": draft or f"A word from {title}. Use the sentence around it to work out the meaning.", "level": ""}
+        if field == "checkpoint":
+            return {"text": draft if len(draft.split()) > 5 else guide_for(p.get("text_type") or "short story")["during"], "level": ""}
+        return {"text": draft, "level": ""}
 
     @staticmethod
     def _phrase(text: str, n: int = 10) -> str:

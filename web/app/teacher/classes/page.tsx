@@ -1,5 +1,6 @@
 "use client";
 import { Archive, Clock, GraduationCap, Plus, Users } from "lucide-react";
+import { SchedulePicker } from "@/components/schedule-picker";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api, fmtDate, plural } from "@/lib/api";
@@ -60,10 +61,8 @@ export default function Classes() {
         footer={<><Button variant="ghost" onClick={() => setOpen(false)}>Cancel</Button><Button variant="primary" loading={busy} onClick={create} disabled={!f.name.trim()}>Create class</Button></>}>
         <div className="stack">
           <Field label="Class name"><input className="input" autoFocus placeholder="English 10, Period 2" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} onKeyDown={(e) => e.key === "Enter" && create()} /></Field>
-          <div className="grid g2">
-            <Field label="Subject"><select className="select" value={f.subject} onChange={(e) => setF({ ...f, subject: e.target.value })}><option>English</option><option>Social Studies</option></select></Field>
-            <Field label="Schedule"><input className="input" placeholder="Mon and Wed, 9:00 AM" value={f.schedule} onChange={(e) => setF({ ...f, schedule: e.target.value })} /></Field>
-          </div>
+          <Field label="Subject"><select className="select" value={f.subject} onChange={(e) => setF({ ...f, subject: e.target.value })}><option>English</option><option>Social Studies</option></select></Field>
+          <div className="field"><span className="field-label">Meeting time</span><SchedulePicker value={f.schedule} onChange={(v) => setF((x) => ({ ...x, schedule: v }))} /></div>
         </div>
       </Modal>
     </>

@@ -1,5 +1,6 @@
 "use client";
 import { AnimatePresence, motion } from "framer-motion";
+import { RoleIcon } from "@/components/role-icons";
 import {
   Bell, BookOpen, ChevronRight, FileText, GraduationCap, LayoutDashboard, LifeBuoy, LogOut, Search, Table2, Shield, ShieldAlert, Sparkles, Users,
 } from "lucide-react";
@@ -123,7 +124,7 @@ export function Shell({ role, children }: { role: "teacher" | "student"; childre
                 <div className="avatar">{initials(user.name)}</div>
                 <div style={{ minWidth: 0 }}>
                   <div className="me-name">{user.name}</div>
-                  <div className="me-role">{user.role}</div>
+                  <div className="me-role role-line"><RoleIcon role={user.role} size={12} />{user.role}</div>
                 </div>
                 <button className="icon-btn" style={{ marginLeft: "auto", width: 34, height: 34 }} onClick={logout} aria-label="Sign out" title="Sign out"><LogOut /></button>
               </div>
@@ -146,7 +147,7 @@ export function Shell({ role, children }: { role: "teacher" | "student"; childre
             {role === "teacher" && (
               <Link href="/teacher/alerts" className="icon-btn" aria-label={`Safety alerts: ${alerts}`}>
                 <Bell />
-                {alerts > 0 && <span className="dot" />}
+                {alerts > 0 && <span className="count tnum" aria-hidden>{alerts > 9 ? "9+" : alerts}</span>}
               </Link>
             )}
           </header>

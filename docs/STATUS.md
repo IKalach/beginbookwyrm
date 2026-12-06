@@ -1,6 +1,14 @@
 # Project status and next steps
 
-Last updated December 5, 2026.
+Last updated December 6, 2026.
+
+## New on this branch (December 6): easier assignment building
+
+- **Reading from anywhere.** The builder has three sources: paste text, upload a file (PDF, Word .docx or .txt), or the free library. Pasted text now goes as JSON to `POST /classes/{id}/assignments/text`, because form fields over 1 MB were rejected, so a pasted book used to fail.
+- **Free library.** Search Project Gutenberg (public-domain books) by title or author, then assign the whole book or one chapter. Untested against the live service from the build machine (its network blocks gutenberg.org); tested with a stub.
+- **AI drafting.** After the reading is saved, the AI can draft outcomes (Bloom's levels, one measurable verb each), a four-level rubric, study terms and checkpoints. The teacher can also draft from the Outcomes step, and every outcome, rubric cell, term and checkpoint has a "Complete with AI" button that finishes what the teacher wrote. Untested with Gemini; tested with the mock.
+- **Clearer builder.** Each step opens with what it is for and an example; Bloom levels and weights are explained where they are picked.
+- **Small fixes.** Meeting time is picked (days Mon to Sun, start and end time, time zone) instead of typed. Role icons on sign-in and in the sidebar (student with a graduation cap, teacher at a blackboard, a plain person for Other). Status dots and the typing dots are gone.
 
 ## New on this branch (December 5)
 
@@ -25,7 +33,7 @@ Last updated December 5, 2026.
   - Grader calibration with weighted kappa.
   - Survey.
   - Privacy summary and deletion requests.
-- **Tests:** `pytest -q` runs 43 tests against the offline mock model, all passing: every Part 3 test case ST-01 to ST-34 plus ST-35, and the think-aloud tests. Steps that need a person are listed in `docs/VERIFICATION.md`.
+- **Tests:** `pytest -q` runs 51 tests against the offline mock model, all passing: every Part 3 test case ST-01 to ST-34 plus ST-35, the think-aloud tests and the authoring tests. Steps that need a person are listed in `docs/VERIFICATION.md`.
 - **Frontend** (Next.js): every teacher and student screen is wired to the real API.
   - Sign-in.
   - Teacher overview, classes, class page (assignments, roster with accommodations, gradebook, settings), the five-step assignment builder, assignment page (submissions, heat map, calibration, survey), grading review, safety alerts and audit trail.

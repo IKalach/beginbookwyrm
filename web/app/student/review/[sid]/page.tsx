@@ -210,7 +210,7 @@ export default function ReviewSession() {
               {sending && (
                 <motion.div className="msg ai" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
                   <span className="who"><Wyrm size={20} /></span>
-                  <div className="bubble thinking" style={{ fontFamily: "var(--sans)", fontSize: 14 }}><span className="dots"><i /><i /><i /></span><span className="shimmer-text">Reading your answer against the text</span></div>
+                  <div className="bubble thinking" style={{ fontFamily: "var(--sans)", fontSize: 14 }}><span className="shimmer-text">Reading your answer against the text…</span></div>
                 </motion.div>
               )}
             </AnimatePresence>

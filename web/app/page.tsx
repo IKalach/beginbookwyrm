@@ -7,6 +7,7 @@ import { Suspense, useEffect, useState } from "react";
 import { api, token } from "@/lib/api";
 import { Atmosphere, useAuth } from "@/components/shell";
 import { Button, Card, Field, Seg, Wyrm } from "@/components/ui";
+import { OtherIcon, StudentIcon, TeacherIcon } from "@/components/role-icons";
 
 // copy and layout from the approved canvas board "Sign in" (design/canvas/Main.dc.html)
 const SAMPLE = [
@@ -29,7 +30,7 @@ function Typed({ text, start, onDone }: { text: string; start: boolean; onDone?:
 function Preview() {
   return (
     <motion.div className="preview-chat" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.15 }}>
-      <div className="preview-tag"><span className="dot" />Sample conversation, The Tell-Tale Heart</div>
+      <div className="preview-tag">Sample conversation, The Tell-Tale Heart</div>
       {SAMPLE.map((m, i) => <p key={i} className={`preview-bubble ${m.who}`}>{m.text}</p>)}
     </motion.div>
   );
@@ -94,7 +95,7 @@ function Auth() {
                   <h2>{mode === "in" ? "Welcome back" : "Create your account"}</h2>
                   <p className="muted" style={{ marginTop: 8 }}>I am a</p>
                 </div>
-                <Seg label="Role" value={role} onChange={setRole} options={[{ value: "student", label: "Student" }, { value: "teacher", label: "Teacher" }, { value: "other", label: "Other" }]} />
+                <Seg label="Role" value={role} onChange={setRole} options={[{ value: "student", label: "Student", icon: <StudentIcon /> }, { value: "teacher", label: "Teacher", icon: <TeacherIcon /> }, { value: "other", label: "Other", icon: <OtherIcon /> }]} />
                 <AnimatePresence mode="wait">
                   {role === "other" ? (
                     <motion.form key="other" onSubmit={submit} className="stack" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
@@ -133,10 +134,10 @@ function Auth() {
                   <p className="hint" style={{ marginBottom: 12 }}>Demo accounts for the class presentation</p>
                   <div className="demo-row">
                     <button className="demo-btn" onClick={() => submit(undefined, { email: "ms.smith@westbrook.k12.fl.us", password: "bookwyrm-teacher" })}>
-                      <span className="avatar">MS</span><span><b>Ms. Smith</b><small>Teacher</small></span>
+                      <span className="avatar">MS</span><span><b>Ms. Smith</b><small className="role-line"><TeacherIcon size={12} />Teacher</small></span>
                     </button>
                     <button className="demo-btn" onClick={() => submit(undefined, { email: "marcus.t@westbrook.k12.fl.us", password: "bookwyrm-student" })}>
-                      <span className="avatar">MT</span><span><b>Marcus</b><small>Student</small></span>
+                      <span className="avatar">MT</span><span><b>Marcus</b><small className="role-line"><StudentIcon size={12} />Student</small></span>
                     </button>
                   </div>
                 </div>

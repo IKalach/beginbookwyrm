@@ -17,6 +17,7 @@ from ..models import (Assignment, AuditLog, Checkpoint, Descriptor, Extension, K
 r = APIRouter(tags=["assignments"])
 TEXT_TYPES = ["short story", "novel", "book", "chapter", "poem", "article", "speech", "primary source"]
 LENGTHS = ["short-term", "long-term"]
+MAX_TEXT_CHARS = 3_000_000  # about 500,000 words: any single book
 
 
 def split_passages(text: str, limit: int = 1100) -> list[str]:
@@ -60,23 +61,36 @@ def detail(a: Assignment, for_teacher: bool) -> dict:
     return d
 
 
-@r.post("/classes/{class_id}/assignments")
-async def create_assignment(class_id: str, title: str = Form(...), author: str = Form(""), text_type: str = Form("short story"),
-                            length_label: str = Form("short-term"), text: str = Form(""), file: UploadFile | None = File(None),
-                            user: User = Depends(teacher), db: Session = Depends(get_db)):
-    own_class(db, class_id, user)
-    limit = get_settings().max_upload_mb
-    if file is not None and file.filename:
-        data = await file.read()
-        if len(data) > limit * 1024 * 1024:
-            raise HTTPException(413, f"That file is larger than the {int(limit)} MB limit. Upload a smaller PDF or paste the text.")
-        body = pdf_text(data) if file.filename.lower().endswith(".pdf") else data.decode("utf-8", "ignore")
-        if len(body.strip()) < 40:
-            raise HTTPException(422, "We couldn't find any text in that PDF. It may be a scan. Upload a text-based PDF or paste the text instead.")
-    else:
-        body = text
-        if len(body.strip()) < 40:
-            raise HTTPException(422, "Paste the reading or upload a text-based PDF.")
+def docx_text(data: bytes) -> str:
+    """Paragraph text from a Word file (word/document.xml), without extra libraries."""
+    import zipfile
+    from xml.etree import ElementTree
+    ns = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+    with zipfile.ZipFile(io.BytesIO(data)) as z:
+        root = ElementTree.fromstring(z.read("word/document.xml"))
+    paras = ["".join(t.text or "" for t in p.iter(f"{ns}t")) for p in root.iter(f"{ns}p")]
+    return "\n\n".join(x for x in paras if x.strip())
+
+
+def file_text(name: str, data: bytes) -> str:
+    low = name.lower()
+    try:
+        if low.endswith(".pdf"):
+            return pdf_text(data)
+        if low.endswith(".docx"):
+            return docx_text(data)
+    except Exception:
+        raise HTTPException(422, "We couldn't open that file. Save it as a PDF, Word or text file, or paste the text instead.")
+    return data.decode("utf-8", "ignore")
+
+
+def make_assignment(db: Session, class_id: str, title: str, author: str, text_type: str, length_label: str, body: str) -> Assignment:
+    if not title.strip():
+        raise HTTPException(422, "Give the assignment a title.")
+    if len(body.strip()) < 40:
+        raise HTTPException(422, "The reading is too short. Paste at least a few sentences, upload a file, or pick a book from the library.")
+    if len(body) > MAX_TEXT_CHARS:
+        raise HTTPException(413, "That reading is longer than Bookwyrm can take in one assignment. Pick one chapter or part of it.")
     if text_type not in TEXT_TYPES or length_label not in LENGTHS:
         raise HTTPException(422, "Choose a text type and a length.")
     a = Assignment(class_id=class_id, title=title.strip(), author=author.strip(), text_type=text_type, length_label=length_label)
@@ -84,7 +98,41 @@ async def create_assignment(class_id: str, title: str = Form(...), author: str =
     for i, p in enumerate(split_passages(body)):
         db.add(Passage(assignment_id=a.id, idx=i, text=p))
     db.commit(); db.refresh(a)
-    return detail(a, True)
+    return a
+
+
+@r.post("/classes/{class_id}/assignments")
+async def create_assignment(class_id: str, title: str = Form(...), author: str = Form(""), text_type: str = Form("short story"),
+                            length_label: str = Form("short-term"), text: str = Form(""), file: UploadFile | None = File(None),
+                            user: User = Depends(teacher), db: Session = Depends(get_db)):
+    """Create from an uploaded file (PDF, Word or .txt) or a short pasted text. Long pasted texts use /assignments/text."""
+    own_class(db, class_id, user)
+    limit = get_settings().max_upload_mb
+    if file is not None and file.filename:
+        data = await file.read()
+        if len(data) > limit * 1024 * 1024:
+            raise HTTPException(413, f"That file is larger than the {int(limit)} MB limit. Upload a smaller file or paste the text.")
+        body = file_text(file.filename, data)
+        if len(body.strip()) < 40:
+            raise HTTPException(422, "We couldn't find any text in that file. It may be a scan. Upload a text-based PDF or Word file, or paste the text instead.")
+    else:
+        body = text
+    return detail(make_assignment(db, class_id, title, author, text_type, length_label, body), True)
+
+
+class TextAssignmentIn(BaseModel):
+    title: str
+    author: str = ""
+    text_type: str = "short story"
+    length_label: str = "short-term"
+    text: str
+
+
+@r.post("/classes/{class_id}/assignments/text")
+def create_from_text(class_id: str, body: TextAssignmentIn, user: User = Depends(teacher), db: Session = Depends(get_db)):
+    """Create from pasted text or a library book. JSON, so long readings aren't cut off by form-field size limits."""
+    own_class(db, class_id, user)
+    return detail(make_assignment(db, class_id, body.title, body.author, body.text_type, body.length_label, body.text), True)
 
 
 @r.get("/classes/{class_id}/assignments")

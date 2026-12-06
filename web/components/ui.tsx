@@ -76,8 +76,9 @@ export function Ring({ value, size = 120, stroke = 8, children, track = "var(--l
 }
 
 /* ------------------------------------------------------------------ badges */
-export function Badge({ tone = "", children, dot = false }: any) {
-  return <span className={`badge ${tone}`}>{dot && <i />}{children}</span>;
+// `dot` is accepted for old call sites but no longer drawn: status dots read as decoration, the label says it all
+export function Badge({ tone = "", children }: any) {
+  return <span className={`badge ${tone}`}>{children}</span>;
 }
 
 const STATUS: Record<string, [string, string]> = {
@@ -125,14 +126,14 @@ export function Switch({ checked, onChange, label }: { checked: boolean; onChang
   );
 }
 
-export function Seg({ value, options, onChange, label }: { value: string; options: { value: string; label: string }[]; onChange: (v: string) => void; label?: string }) {
+export function Seg({ value, options, onChange, label }: { value: string; options: { value: string; label: string; icon?: React.ReactNode }[]; onChange: (v: string) => void; label?: string }) {
   const id = useId();
   return (
     <div className="seg" role="radiogroup" aria-label={label}>
       {options.map((o) => (
         <button key={o.value} type="button" role="radio" aria-checked={value === o.value} className={value === o.value ? "on" : ""} onClick={() => onChange(o.value)}>
           {value === o.value && <motion.span layoutId={`seg${id}`} className="seg-pill" transition={{ type: "spring", stiffness: 500, damping: 38 }} />}
-          {o.label}
+          {o.icon ? <span className="seg-label">{o.icon}{o.label}</span> : o.label}
         </button>
       ))}
     </div>

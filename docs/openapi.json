@@ -804,6 +804,7 @@
      "assignments"
     ],
     "summary": "Create Assignment",
+    "description": "Create from an uploaded file (PDF, Word or .txt) or a short pasted text. Long pasted texts use /assignments/text.",
     "operationId": "create_assignment_api_classes__class_id__assignments_post",
     "parameters": [
      {
@@ -884,6 +885,67 @@
       }
      }
     ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/classes/{class_id}/assignments/text": {
+   "post": {
+    "tags": [
+     "assignments"
+    ],
+    "summary": "Create From Text",
+    "description": "Create from pasted text or a library book. JSON, so long readings aren't cut off by form-field size limits.",
+    "operationId": "create_from_text_api_classes__class_id__assignments_text_post",
+    "parameters": [
+     {
+      "name": "class_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Class Id"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "default": "",
+       "title": "Authorization"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/TextAssignmentIn"
+       }
+      }
+     }
+    },
     "responses": {
      "200": {
       "description": "Successful Response",
@@ -1626,6 +1688,238 @@
       "content": {
        "application/json": {
         "schema": {}
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/library/search": {
+   "get": {
+    "tags": [
+     "authoring"
+    ],
+    "summary": "Library Search",
+    "operationId": "library_search_api_library_search_get",
+    "parameters": [
+     {
+      "name": "q",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Q"
+      }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "default": 1,
+       "title": "Page"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "default": "",
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/library/books/{book_id}": {
+   "get": {
+    "tags": [
+     "authoring"
+    ],
+    "summary": "Library Book",
+    "operationId": "library_book_api_library_books__book_id__get",
+    "parameters": [
+     {
+      "name": "book_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Book Id"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "default": "",
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/assignments/{aid}/ai/draft": {
+   "post": {
+    "tags": [
+     "authoring"
+    ],
+    "summary": "Ai Draft",
+    "description": "Draft outcomes (Bloom's levels, measurable verbs), a four-level rubric, study terms and checkpoints from the reading.\nWith apply=true the draft replaces the outcomes, rubric and reader setup; otherwise it is only returned.",
+    "operationId": "ai_draft_api_assignments__aid__ai_draft_post",
+    "parameters": [
+     {
+      "name": "aid",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Aid"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "default": "",
+       "title": "Authorization"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DraftIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/assignments/{aid}/ai/complete": {
+   "post": {
+    "tags": [
+     "authoring"
+    ],
+    "summary": "Ai Complete",
+    "description": "Finish or write one builder field following best practice. The teacher's words are kept where they are sound.",
+    "operationId": "ai_complete_api_assignments__aid__ai_complete_post",
+    "parameters": [
+     {
+      "name": "aid",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Aid"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "default": "",
+       "title": "Authorization"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CompleteIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
        }
       }
      }
@@ -3607,6 +3901,72 @@
     ],
     "title": "Body_transcribe_api_reviews_session__sid__transcribe_post"
    },
+   "CompleteIn": {
+    "properties": {
+     "field": {
+      "type": "string",
+      "pattern": "^(outcome|descriptor|term|checkpoint)$",
+      "title": "Field"
+     },
+     "draft": {
+      "type": "string",
+      "maxLength": 1500,
+      "title": "Draft",
+      "default": ""
+     },
+     "level": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Level"
+     },
+     "outcome": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Outcome"
+     },
+     "rubric_level": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 4.0,
+        "minimum": 1.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rubric Level"
+     },
+     "term": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Term"
+     }
+    },
+    "type": "object",
+    "required": [
+     "field"
+    ],
+    "title": "CompleteIn"
+   },
    "Done": {
     "properties": {
      "done": {
@@ -3617,6 +3977,30 @@
     },
     "type": "object",
     "title": "Done"
+   },
+   "DraftIn": {
+    "properties": {
+     "goals": {
+      "type": "string",
+      "maxLength": 1500,
+      "title": "Goals",
+      "default": ""
+     },
+     "outcome_count": {
+      "type": "integer",
+      "maximum": 6.0,
+      "minimum": 1.0,
+      "title": "Outcome Count",
+      "default": 3
+     },
+     "apply": {
+      "type": "boolean",
+      "title": "Apply",
+      "default": false
+     }
+    },
+    "type": "object",
+    "title": "DraftIn"
    },
    "EditClass": {
     "properties": {
@@ -4102,6 +4486,39 @@
      "name"
     ],
     "title": "TemplateIn"
+   },
+   "TextAssignmentIn": {
+    "properties": {
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "author": {
+      "type": "string",
+      "title": "Author",
+      "default": ""
+     },
+     "text_type": {
+      "type": "string",
+      "title": "Text Type",
+      "default": "short story"
+     },
+     "length_label": {
+      "type": "string",
+      "title": "Length Label",
+      "default": "short-term"
+     },
+     "text": {
+      "type": "string",
+      "title": "Text"
+     }
+    },
+    "type": "object",
+    "required": [
+     "title",
+     "text"
+    ],
+    "title": "TextAssignmentIn"
    },
    "TurnIn": {
     "properties": {
