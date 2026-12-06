@@ -6,7 +6,7 @@ Bookwyrm's Socratic review now captures how a student reasons, not only their fi
 
 | LearnHarness idea | What it means there | How Bookwyrm uses it |
 |---|---|---|
-| Thinking fields | Every question has a separate box where the learner thinks out loud, typed or dictated. The agent treats it as its primary evidence. | The review composer has a **Think out loud** box beside the answer. It is sent with each answer, redacted like everything else, and read by the AI as the main evidence of reasoning. |
+| Thinking fields | Every question has a separate box where the learner thinks out loud, typed or dictated. The agent treats it as its primary evidence. | Students think out loud **in their answer**: a **Think out loud as you answer** reminder (brain icon) sits above the one answer box and asks them to say everything that comes to mind. The answer, typed or dictated, is redacted and read by the AI as the main evidence of reasoning. The API still accepts a separate `thinking` field, and older turns that have one still show it. |
 | Read transcribed speech leniently | Thinking is often dictated, so a garbled word is a slipped recognition, not a slipped concept. | The turn and scoring prompts say the same. |
 | Confidence | The learner rates how sure they are. A confident miss may be a misconception; a hesitant hit may be fragile. | A four-step **How sure are you?** picker (Guessing, Unsure, Fairly sure, Sure, stored as 25/50/75/95). It never changes a level. |
 | "I don't know" | Declining to guess is a genuine gap, not a wrong answer. | An **I don't know yet** button. The AI responds with a smaller, concrete question about one line, and the gap is recorded. |
@@ -23,7 +23,7 @@ Bookwyrm's Socratic review now captures how a student reasons, not only their fi
 
 ## Voice (US-26)
 
-- **Voice** needs no switch: the answer and thinking boxes always have a microphone when the school allows voice. Questions are read aloud with the browser's own voice (nothing leaves the device): only when the student presses the speaker button next to it. A level meter skips clips with no speech; it is skipped if the browser can't run it, and the server then measures WAV clips itself.
+- **Voice** needs no switch: the answer box always has a microphone when the school allows voice. Questions are read aloud with the browser's own voice (nothing leaves the device): only when the student presses the speaker button next to it. A level meter skips clips with no speech; it is skipped if the browser can't run it, and the server then measures WAV clips itself.
 - **Dictation**: the browser records a clip (`MediaRecorder`: WebM in Chrome and Edge, MP4 in Safari) and sends it to `POST /reviews/session/{id}/transcribe`. The server asks the provider for a word-for-word transcript that keeps fillers, restarts and `[pause]` marks, which show where the student hesitated. The transcript lands in the box for the student to check and edit; nothing is sent until they press Send.
 - **What is stored**: the transcript (`voice_clips` table) attached to the turn it was sent with, so the teacher can compare what was said with what was sent. Never the audio.
 - **Limits**: 3 minutes and 8 MB per clip (`MAX_VOICE_SECONDS`, `MAX_VOICE_MB`). Turn voice off for a whole school with `VOICE_INPUT_ENABLED=false`.
