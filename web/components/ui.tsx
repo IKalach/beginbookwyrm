@@ -272,8 +272,10 @@ export function Wyrm({ size = 36 }: { size?: number }) {
 export type MultiOption = { value: string; label: string; hint?: string; group?: string };
 
 /** A filter button that opens a checklist. Several values can be picked; the button shows how many are on. */
-export function MultiSelect({ label, options, value, onChange, icon: Icon, searchable }: {
+export function MultiSelect({ label, options, value, onChange, icon: Icon, searchable, max, placeholder }: {
   label: string; options: MultiOption[]; value: string[]; onChange: (v: string[]) => void; icon?: any; searchable?: boolean;
+  /** at most this many can be picked; "Select all" is hidden and the rest are disabled once it is reached */
+  max?: number; placeholder?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
@@ -291,9 +293,11 @@ export function MultiSelect({ label, options, value, onChange, icon: Icon, searc
   const latest = useRef(value); latest.current = value;
   const toggle = (v: string) => {
     const cur = latest.current;
+    if (!cur.includes(v) && max && cur.length >= max) return;
     const next = cur.includes(v) ? cur.filter((x) => x !== v) : [...cur, v];
     latest.current = next; onChange(next);
   };
+  const full = !!max && value.length >= max;
   let lastGroup: string | undefined;
   return (
     <div className="ms" ref={box}>
@@ -302,7 +306,7 @@ export function MultiSelect({ label, options, value, onChange, icon: Icon, searc
       </button>
       {open && (
         <div className="ms-pop" id={id} role="group" aria-label={label}>
-          {searchable && options.length > 6 && <input className="input ms-search" autoFocus placeholder={`Find ${label.toLowerCase()}`} aria-label={`Find ${label.toLowerCase()}`} value={q} onChange={(e) => setQ(e.target.value)} />}
+          {searchable && options.length > 6 && <input className="input ms-search" autoFocus placeholder={placeholder ?? `Find ${label.toLowerCase()}`} aria-label={`Find ${label.toLowerCase()}`} value={q} onChange={(e) => setQ(e.target.value)} />}
           <div className="ms-list">
             {shown.map((o) => {
               const head = o.group && o.group !== lastGroup ? <div className="ms-group">{o.group}</div> : null;
@@ -310,8 +314,8 @@ export function MultiSelect({ label, options, value, onChange, icon: Icon, searc
               return (
                 <React.Fragment key={o.value}>
                   {head}
-                  <label className="ms-item">
-                    <input type="checkbox" className="sr-check" checked={value.includes(o.value)} onChange={() => toggle(o.value)} />
+                  <label className={`ms-item ${full && !value.includes(o.value) ? "off" : ""}`}>
+                    <input type="checkbox" className="sr-check" checked={value.includes(o.value)} disabled={full && !value.includes(o.value)} onChange={() => toggle(o.value)} />
                     <Checkbox checked={value.includes(o.value)} />
                     <span className="ms-label">{o.label}</span>
                     {o.hint && <span className="hint tnum">{o.hint}</span>}
@@ -322,7 +326,8 @@ export function MultiSelect({ label, options, value, onChange, icon: Icon, searc
             {!shown.length && <p className="hint" style={{ padding: 8 }}>No matches.</p>}
           </div>
           <div className="ms-foot">
-            <button type="button" className="linkish" onClick={() => onChange(options.map((o) => o.value))}>Select all</button>
+            {max ? <span className="hint">{full ? `Up to ${max} at a time` : `Pick up to ${max}`}</span>
+              : <button type="button" className="linkish" onClick={() => onChange(options.map((o) => o.value))}>Select all</button>}
             <button type="button" className="linkish" onClick={() => onChange([])} disabled={!value.length}>Clear</button>
           </div>
         </div>

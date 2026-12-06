@@ -86,44 +86,60 @@ def _search_gutendex(q: str, page: int, topic: str | None = None) -> dict:
     return {"count": data.get("count", 0), "results": [b for b in books if b["has_text"]], "has_more": bool(data.get("next"))}
 
 
-def search(q: str, page: int = 1) -> dict:
+def search(q: str, page: int = 1, topic: str | None = None) -> dict:
+    """Title or author words, optionally only on one shelf."""
+    subject = _TOPIC.get(topic) if topic else None
     try:
-        res = _search_gutenberg(q, page)
+        res = _search_gutenberg(f"{q.strip()} s.{subject}" if subject else q, page)
         if res["results"]:
             return res
     except LibraryError:
         pass
-    return _search_gutendex(q, page)
+    return _search_gutendex(q, page, topic=subject)
 
 
 # Shelves a teacher can browse without a title in mind: (id, label, Gutenberg subject words). None means the whole catalogue.
 TOPICS = [
-    ("popular", "Most popular", None),
-    ("short-stories", "Short stories", "Short stories"),
-    ("poetry", "Poetry", "Poetry"),
-    ("drama", "Plays", "Drama"),
-    ("gothic", "Gothic and horror", "Horror tales"),
-    ("science-fiction", "Science fiction", "Science fiction"),
-    ("adventure", "Adventure", "Adventure stories"),
-    ("mythology", "Myths and legends", "Mythology"),
-    ("slave-narratives", "Slave narratives", "Slave narratives"),
-    ("us-history", "American history", "United States -- History"),
-    ("world-history", "World history", "History"),
-    ("speeches", "Speeches", "Speeches"),
-    ("politics", "Government and politics", "Political science"),
-    ("philosophy", "Philosophy", "Philosophy"),
+    ("popular", "Most popular", None, ""),
+    ("short-stories", "Short stories", "Short stories", "Genre"),
+    ("poetry", "Poetry", "Poetry", "Genre"),
+    ("drama", "Plays", "Drama", "Genre"),
+    ("gothic", "Gothic and horror", "Horror tales", "Genre"),
+    ("science-fiction", "Science fiction", "Science fiction", "Genre"),
+    ("adventure", "Adventure", "Adventure stories", "Genre"),
+    ("mythology", "Myths and legends", "Mythology", "Genre"),
+    ("epic", "Epic poetry", "Epic poetry", "Genre"),
+    ("fairy-tales", "Fairy tales and fables", "Fairy tales", "Genre"),
+    ("mystery", "Detective and mystery", "Detective and mystery stories", "Genre"),
+    ("historical-fiction", "Historical fiction", "Historical fiction", "Genre"),
+    ("war-stories", "War stories", "War stories", "Genre"),
+    ("love-stories", "Love stories", "Love stories", "Genre"),
+    ("humor", "Humor and satire", "Humorous stories", "Genre"),
+    ("essays", "Essays", "Essays", "Genre"),
+    ("autobiography", "Autobiography and memoir", "Autobiographies", "Genre"),
+    ("biography", "Biography", "Biography", "Genre"),
+    ("slave-narratives", "Slave narratives", "Slave narratives", "History and ideas"),
+    ("us-history", "American history", "United States -- History", "History and ideas"),
+    ("american-revolution", "American Revolution", "United States -- History -- Revolution, 1775-1783", "History and ideas"),
+    ("civil-war", "American Civil War", "United States -- History -- Civil War, 1861-1865", "History and ideas"),
+    ("world-war-1", "World War I", "World War, 1914-1918", "History and ideas"),
+    ("ancient-greece", "Ancient Greece", "Greece -- History", "History and ideas"),
+    ("ancient-rome", "Ancient Rome", "Rome -- History", "History and ideas"),
+    ("world-history", "World history", "History", "History and ideas"),
+    ("womens-rights", "Women's rights", "Women's rights", "History and ideas"),
+    ("economics", "Economics", "Economics", "History and ideas"),
+    ("speeches", "Speeches", "Speeches", "History and ideas"),
+    ("politics", "Government and politics", "Political science", "History and ideas"),
+    ("philosophy", "Philosophy", "Philosophy", "History and ideas"),
 ]
 _TOPIC = {t[0]: t[2] for t in TOPICS}
 
 
 def topics() -> list[dict]:
-    return [{"id": i, "label": label} for i, label, _ in TOPICS]
+    return [{"id": i, "label": label, "group": group} for i, label, _, group in TOPICS]
 
 
-def browse(topic: str = "popular", page: int = 1) -> dict:
-    """Books on one shelf, most downloaded first. Only the shelf's subject words leave the server."""
-    if topic not in _TOPIC:
-        raise LibraryError("unknown topic")
+def _shelf(topic: str, page: int) -> dict:
     subject = _TOPIC[topic]
     try:
         # gutenberg.org's search takes "s." for a subject and "l." for a language
@@ -133,6 +149,46 @@ def browse(topic: str = "popular", page: int = 1) -> dict:
     except LibraryError:
         pass
     return _search_gutendex("", page, topic=subject)
+
+
+def _merge(fetch, wanted: list[str]) -> dict:
+    """Ask each shelf in turn and merge the answers, most downloaded first, without repeats."""
+    seen, books, more, errors = set(), [], False, 0
+    for t in wanted:
+        try:
+            res = fetch(t)
+        except LibraryError:
+            errors += 1
+            continue
+        more = more or res["has_more"]
+        for b in res["results"]:
+            if b["id"] not in seen:
+                seen.add(b["id"]); books.append(b)
+    if errors == len(wanted):
+        raise LibraryError("no shelf answered")
+    books.sort(key=lambda b: -(b.get("downloads") or 0))
+    return {"count": len(books), "results": books, "has_more": more}
+
+
+def search_shelves(q: str, topics: list[str], page: int = 1) -> dict:
+    wanted = [t for t in dict.fromkeys(topics) if t != "popular"]
+    if any(t not in _TOPIC for t in wanted):
+        raise LibraryError("unknown topic")
+    if not wanted:
+        return search(q, page)
+    return _merge(lambda t: search(q, page, t), wanted)
+
+
+def browse(topic: str | list[str] = "popular", page: int = 1) -> dict:
+    """Books on one or more shelves, most downloaded first. Only the shelves' subject words leave the server.
+    Several shelves are fetched one by one and merged, because gutenberg.org's search would only find books on all of them."""
+    wanted = [topic] if isinstance(topic, str) else list(dict.fromkeys(topic))
+    wanted = [t for t in wanted if t != "popular"] or ["popular"]
+    if any(t not in _TOPIC for t in wanted):
+        raise LibraryError("unknown topic")
+    if len(wanted) == 1:
+        return _shelf(wanted[0], page)
+    return _merge(lambda t: _shelf(t, page), wanted)
 
 
 def strip_boilerplate(raw: str) -> str:
