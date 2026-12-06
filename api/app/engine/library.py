@@ -105,6 +105,23 @@ def strip_boilerplate(raw: str) -> str:
 CAPS_TITLE = re.compile(r"(?:^|\n)[ \t]*\n[ \t]*([A-Z][A-Z0-9 ,.'’\-—:;!?&]{3,80})[ \t]*\n[ \t]*\n")
 
 
+SMALL = {"a", "an", "and", "as", "at", "but", "by", "for", "in", "of", "on", "or", "the", "to", "with"}
+
+
+def _nice_title(caps: str) -> str:
+    """'LANDOR'S COTTAGE' -> "Landor's Cottage", 'VOLUME II' -> 'Volume II', 'THE FALL OF THE HOUSE' -> 'The Fall of the House'."""
+    out = []
+    for i, w in enumerate(caps.split()):
+        core = w.strip(".,;:!?—-")
+        if re.fullmatch(r"[IVXLC]+", core):
+            out.append(w)
+        elif i and w.lower() in SMALL:
+            out.append(w.lower())
+        else:
+            out.append("—".join(part[:1].upper() + part[1:].lower() for part in w.split("—")))
+    return " ".join(out)
+
+
 def _sections(text: str, marks: list[tuple[int, int, str]]) -> list[dict]:
     """Turn heading positions into sections, skipping table-of-contents runs (headings with little text between)."""
     out = []
@@ -130,7 +147,7 @@ def chapters(text: str) -> list[dict]:
         title = m.group(1).strip().rstrip(".")
         if len(title.split()) > 12 or sum(c.isalpha() for c in title) < 4:
             continue
-        caps.append((m.start(1), m.end(1), title.title() if title.isupper() else title))
+        caps.append((m.start(1), m.end(1), _nice_title(title) if title.isupper() else title))
     out = _sections(text, caps)
     if len(out) >= 2:
         return out
