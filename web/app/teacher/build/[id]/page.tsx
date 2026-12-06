@@ -114,6 +114,7 @@ function LibraryPicker({ onPick }: { onPick: (book: any, text: string, part: str
   const [genres, setGenres] = useState<string[]>([]);
   const [page, setPage] = useState(1);
   const [more, setMore] = useState(false);
+  const [tries, setTries] = useState(0); // pressing Search again with the same words still runs it, so a failed search can be retried
 
   const load = async (words: string, picked: string[], pg = 1) => {
     const topics = picked.map((t) => `&topic=${encodeURIComponent(t)}`).join("");
@@ -124,13 +125,16 @@ function LibraryPicker({ onPick }: { onPick: (book: any, text: string, part: str
       const r: any = await api(path);
       setPage(pg);
       setRes((prev: any) => pg === 1 || !prev ? r : { ...r, results: [...prev.results, ...r.results.filter((b: any) => !prev.results.some((p: any) => p.id === b.id))] });
-    } catch (e: any) { setErr(e.message); } finally { setBusy(false); setMore(false); }
+    } catch (e: any) {
+      setErr(e.message);
+      if (pg === 1) setRes(null); // don't leave the old list under a heading for words that failed
+    } finally { setBusy(false); setMore(false); }
   };
   useEffect(() => { api<any[]>("/library/topics").then((t) => setShelves(t.filter((x) => x.id !== "popular"))).catch(() => {}); }, []);
-  useEffect(() => { load(query, genres); }, [query, genres]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { load(query, genres); }, [query, genres, tries]); // eslint-disable-line react-hooks/exhaustive-deps
   const search = (term = q) => {
     if (term.trim().length < 2) return;
-    setQ(term); setQuery(term.trim());
+    setQ(term); setQuery(term.trim()); setTries((n) => n + 1);
   };
   const clearSearch = () => { setQ(""); setQuery(""); };
   const label = (id: string) => shelves.find((x) => x.id === id)?.label ?? id;
