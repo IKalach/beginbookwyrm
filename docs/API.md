@@ -93,6 +93,8 @@ Records a user may not see return **404**, never 403, so the response never conf
 | POST | `/alerts/{alert_id}/ack` | Ack |
 | GET | `/classes/{class_id}/gradebook` | Gradebook |
 | GET | `/classes/{class_id}/gradebook.csv` | Gradebook Csv |
+| GET | `/gradebook` | Gradebook across all the teacher's classes. `q` searches student, assignment and class names; `class_id`, `assignment_id`, `status` (not_started, in_progress, needs_review, approved, practice_done) and `mode` can each repeat. Returns `rows`, `total` and `options` (classes, assignments and statuses with row counts) |
+| GET | `/gradebook.csv` | The same rows as `/gradebook` with the same filters, plus a Class column |
 | GET | `/assignments/{aid}/heatmap` | Heatmap |
 | GET | `/audit` | Audit |
 | GET | `/assignments/{aid}/survey-results` | Survey Results |
