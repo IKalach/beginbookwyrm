@@ -10,6 +10,7 @@ import { useAuth, useCrumbs } from "@/components/shell";
 import { Badge, Button, Card, Modal, Ring, Seg, Skeleton, Wyrm, useToast } from "@/components/ui";
 import { ParagraphRefs } from "@/components/paragraph-refs";
 import { CONFIDENCE, MicButton, SpeakButton, confidenceLabel, useDictation, voiceSupported } from "@/components/think-aloud";
+import { useReviewPresence } from "@/lib/presence";
 
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
@@ -97,6 +98,9 @@ export default function ReviewSession() {
     return () => clearTimeout(t);
   }, [left, s?.status, reload]);
 
+  // the clock pauses while the student is away from Bookwyrm and resumes, with the time given back, when they return
+  useReviewPresence(sid, s?.status === "active", (r) => { if (r != null) setLeft(r); });
+
   /* tab switches are recorded for the teacher, never graded */
   useEffect(() => {
     if (s?.status !== "active") return;
@@ -165,7 +169,7 @@ export default function ReviewSession() {
           <Wyrm size={48} />
           <div><h1 className="serif" style={{ fontSize: 26, lineHeight: 1 }}>Your question is ready</h1><p className="muted" style={{ marginTop: 12 }}>It stays hidden until you press Start. Then the timer begins.</p></div>
           <div className="grid g3" style={{ width: "100%", textAlign: "left" }}>
-            <div className="callout" style={{ flexDirection: "column", gap: 6 }}><Hourglass /><b style={{ color: "var(--text)" }}>{Math.round((s.remaining_seconds ?? s.time_limit_seconds ?? 0) / 60)} minutes</b>Pace yourself. You&rsquo;ll hear a reminder at 5 and 1 minute.</div>
+            <div className="callout" style={{ flexDirection: "column", gap: 6 }}><Hourglass /><b style={{ color: "var(--text)" }}>{Math.round((s.remaining_seconds ?? s.time_limit_seconds ?? 0) / 60)} minutes</b>Pace yourself. You&rsquo;ll hear a reminder at 5 and 1 minute. If you close Bookwyrm, the timer pauses until you come back.</div>
             <div className="callout" style={{ flexDirection: "column", gap: 6 }}><Lightbulb /><b style={{ color: "var(--text)" }}>Point to the text</b>Answers that quote or name a moment score higher.</div>
             <div className="callout" style={{ flexDirection: "column", gap: 6 }}>{s.paste_allowed ? <Sparkles /> : <ClipboardX />}<b style={{ color: "var(--text)" }}>{s.paste_allowed ? "Practice mode" : "Your own words"}</b>{s.paste_allowed ? "This one doesn't count toward your grade." : "Pasting is off. Leaving the tab is noted for your teacher."}</div>
           </div>
@@ -187,7 +191,7 @@ export default function ReviewSession() {
           <div className="convo-head">
             <h1 className="serif">{s.title}</h1>
             <Badge tone={s.mode === "formative" ? "sky" : "ember"}>{s.mode === "formative" ? "Practice review" : "Graded review"}</Badge>
-            <span className="spacer" /><span className="hint">Saved after every answer</span>
+            <span className="spacer" /><span className="hint nowrap">Saved after every answer</span>
           </div>
           <div className="convo-scroll" ref={scroller}>
             {s.turns.map((t: any, i: number) => (
@@ -196,7 +200,7 @@ export default function ReviewSession() {
                 <div className="bubble">
                   {t.role === "ai" ? <><Reveal text={t.text} animate={i === fresh}><ParagraphRefs text={t.text} passages={reading?.passages} aid={s.assignment_id} /></Reveal><SpeakButton text={t.text} /></> : t.text}
                   {t.role === "student" && !t.thinking && t.confidence != null && (
-                    <div className="thought"><span className="thought-conf">{confidenceLabel(t.confidence)}</span></div>
+                    <div className="thought thought-solo"><span className="thought-conf">{confidenceLabel(t.confidence)}</span></div>
                   )}
                   {t.role === "student" && t.thinking && (
                     <details className="thought">
@@ -228,13 +232,12 @@ export default function ReviewSession() {
             <div className="composer">
               {/* think-aloud is how we ask students to answer, not a separate box: the whole thought process is the evidence */}
               <div className="think-box open think-note">
-                <div className="think-toggle" role="note">
-                  <Brain size={16} /><span>Think out loud as you answer</span>
-                  <span className="hint">Say everything that comes to mind: what you notice, what you&rsquo;re unsure of, and how you got there. Your whole thought process guides your answer.</span>
-                </div>
+                <p className="think-line" role="note">
+                  <Brain size={15} aria-hidden /><span><b>Think out loud as you answer.</b> <span className="think-more">Say what you notice, what you&rsquo;re unsure of and how you got there. Your whole thought process counts.</span></span>
+                </p>
               </div>
               <div className="composer-box">
-                <textarea ref={area} rows={1} value={text} disabled={sending} placeholder="Talk it through in your own words. Point to a moment in the text."
+                <textarea ref={area} rows={1} value={text} disabled={sending} placeholder="Answer in your own words. Point to a moment in the text."
                   aria-label="Your answer" onPaste={onPaste}
                   onChange={(e) => { if (!typedFrom.current) typedFrom.current = Date.now(); used.current.typed = true; setText(e.target.value); e.target.style.height = "auto"; e.target.style.height = `${e.target.scrollHeight}px`; }}
                   onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }} />
@@ -250,7 +253,11 @@ export default function ReviewSession() {
                 <span className="spacer" />
                 <Button size="sm" variant="ghost" icon={CircleHelp} disabled={sending || dict.state !== "idle"} onClick={() => send(true)}>I don&rsquo;t know yet</Button>
               </div>
-              <div className="composer-meta"><span><kbd>Enter</kbd> send</span><span><kbd>Shift Enter</kbd> new line</span>{!s.paste_allowed && <span>Pasting is off</span>}{mic && <span>Recordings become text you can edit before sending. Audio isn&rsquo;t kept. Don&rsquo;t say names.</span>}</div>
+              <div className="composer-meta">
+                <span className="keys"><span><kbd>Enter</kbd> to send</span><span><kbd>Shift</kbd> + <kbd>Enter</kbd> for a new line</span></span>
+                {!s.paste_allowed && <span>Pasting is off</span>}
+                {mic && <span className="composer-note">Recordings become text you can edit before sending. Audio isn&rsquo;t kept. Don&rsquo;t say names.</span>}
+              </div>
             </div>
           )}
         </Card>

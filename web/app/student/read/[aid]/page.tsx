@@ -9,6 +9,7 @@ import { useCrumbs } from "@/components/shell";
 import { Term } from "@/components/term";
 import { richText } from "@/components/rich-text";
 import { Badge, Button, Card, Checkbox, Ring, Skeleton, Tabs, useToast } from "@/components/ui";
+import { useReviewPresence } from "@/lib/presence";
 
 export default function Reader() {
   const { aid } = useParams<{ aid: string }>();
@@ -38,14 +39,16 @@ export default function Reader() {
   // a review already opened for this reading: count its timer down here too
   const open = r?.current_session;
   const [left, setLeft] = useState<number | null>(null);
+  const [synced, setSynced] = useState<number | null>(null);  // fresher remaining time from the last check-in
+  useReviewPresence(open?.id, open?.status === "active", (r) => setSynced(r));
   useEffect(() => {
     if (open?.status !== "active" || open.remaining_seconds == null) { setLeft(null); return; }
-    const t0 = Date.now(), base = open.remaining_seconds;
+    const t0 = Date.now(), base = synced ?? open.remaining_seconds;
     const tick = () => setLeft(Math.max(0, base - Math.floor((Date.now() - t0) / 1000)));
     tick();
     const t = setInterval(tick, 1000);
     return () => clearInterval(t);
-  }, [open?.id, open?.status, open?.remaining_seconds]);
+  }, [open?.id, open?.status, open?.remaining_seconds, synced]);
   const { scrollYProgress } = useScroll();
   const progress = useSpring(scrollYProgress, { stiffness: 120, damping: 30 });
   useCrumbs([{ label: "My reading", href: "/student" }, { label: r?.title ?? "Reading" }], [r?.title]);
@@ -93,10 +96,10 @@ export default function Reader() {
             <div className="row" style={{ marginBottom: 16 }}><Badge tone="ember">{r.text_type}</Badge><Badge tone={r.mode === "summative" ? "rose" : "sky"}>{r.mode === "summative" ? "Graded review" : "Practice review"}</Badge></div>
             <h1>{r.title}</h1>
             <p className="muted" style={{ marginTop: 12, fontSize: 18 }}>{r.author}</p>
-            <div className="row" style={{ marginTop: 24 }}>
+            <div className="row wrap reader-tools" style={{ marginTop: 24 }}>
               <Button size="sm" variant="ghost" icon={ALargeSmall} onClick={() => setSize(size >= 28 ? 18 : size + 2)}>Text size</Button>
               <Button size="sm" variant="ghost" icon={focus ? Minimize2 : Maximize2} aria-pressed={focus} onClick={() => setFocus((f) => !f)}>{focus ? "Leave focus mode" : "Focus mode"}</Button>
-              <span className="hint">{r.read_aloud ? "Read aloud is on for you. Press the speaker next to any paragraph." : "Hover a paragraph to hear it read aloud."}</span>
+              <span className="hint reader-tip">{r.read_aloud ? "Read aloud is on for you. Press the speaker next to any paragraph." : <><span className="on-hover">Hover a paragraph to hear it read aloud.</span><span className="on-touch">Tap the speaker by a paragraph to hear it read aloud.</span></>}</span>
             </div>
           </header>
           {only && (
@@ -125,7 +128,7 @@ export default function Reader() {
               </Ring>
               <div className="stack-sm" style={{ flex: 1 }}>
                 <span className="label">{open.status === "active" ? "Review in progress" : "Your question is ready"}</span>
-                <span className="hint row" style={{ gap: 6 }}><Timer size={13} />{open.status === "active" ? "The timer keeps running while you read." : "The timer starts when you press Start."}</span>
+                <span className="hint row" style={{ gap: 6 }}><Timer size={13} />{open.status === "active" ? "The timer keeps running while you read. It pauses if you close Bookwyrm." : "The timer starts when you press Start."}</span>
                 <Button variant="primary" icon={ArrowRight} onClick={() => router.push(`/student/review/${open.id}`)}>{open.status === "active" ? "Back to my review" : "Continue to my review"}</Button>
               </div>
             </Card>

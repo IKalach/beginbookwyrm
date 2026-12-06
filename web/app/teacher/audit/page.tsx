@@ -20,7 +20,7 @@ export default function Audit() {
           <div className="table-wrap">
             <table className="t">
               <thead><tr><th>When</th><th>Action</th><th>Record</th><th>Before</th><th>After</th></tr></thead>
-              <tbody>{data.map((a, i) => <tr key={i}><td className="muted">{fmtDate(a.at, true)}</td><td>{LABEL[a.action] ?? a.action}</td><td className="faint" style={{ fontSize: 12 }}>{a.entity}</td><td className="muted" style={{ fontSize: 13 }}>{show(a.before)}</td><td style={{ fontSize: 13 }}>{show(a.after)}</td></tr>)}</tbody>
+              <tbody>{data.map((a, i) => <tr key={i}><td className="muted nowrap">{fmtDate(a.at, true)}</td><td>{LABEL[a.action] ?? a.action}</td><td className="faint nowrap" style={{ fontSize: 12 }}>{a.entity}</td><td className="muted" style={{ fontSize: 13 }}>{show(a.before)}</td><td style={{ fontSize: 13 }}>{show(a.after)}</td></tr>)}</tbody>
             </table>
           </div>
         )}
