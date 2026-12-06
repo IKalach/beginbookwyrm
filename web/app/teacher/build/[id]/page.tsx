@@ -359,9 +359,9 @@ function OutcomeRow({ aid, o, i, onChange, onRemove }: any) {
   };
   return (
     <motion.div layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, height: 0 }} className="card pad stack" style={{ gap: 16 }}>
-      <div className="row" style={{ alignItems: "flex-start" }}>
-        <span className="serif" style={{ fontSize: 20, lineHeight: 1, width: 32, color: "var(--faint)" }}>{i + 1}</span>
-        <div className="stack" style={{ flex: 1, gap: 12 }}>
+      <div className="row outcome-row" style={{ alignItems: "flex-start" }}>
+        <span className="serif outcome-num" style={{ fontSize: 20, lineHeight: 1, width: 32, color: "var(--faint)" }}>{i + 1}</span>
+        <div className="stack outcome-body" style={{ flex: 1, gap: 12 }}>
           <textarea className="textarea" style={{ minHeight: 64 }} aria-label={`Outcome ${i + 1}`} placeholder="Students will analyze how the author builds suspense." value={o.text} onChange={(e) => onChange({ ...o, text: e.target.value })} />
           <div className="row wrap" style={{ gap: 8 }}>
             <AiButton busy={busy} onClick={ai} label={o.text.trim() ? "Complete with AI" : "Write with AI"} />
@@ -511,14 +511,14 @@ function RubricStep({ a, onSaved }: any) {
       </div>
       <Card pad={false}>
         <div className="table-wrap">
-          <table className="t" style={{ tableLayout: "fixed", minWidth: 980 }}>
+          <table className="t rubric-t" style={{ tableLayout: "fixed", minWidth: 980 }}>
             <thead><tr><th style={{ width: 220 }}>Outcome</th>{LEVEL_NAMES.map((n, i) => <th key={n} style={{ color: `var(--l${i + 1})` }}>{n}{i === 2 && " (required)"}</th>)}</tr></thead>
             <tbody>
               {a.outcomes.map((o: any) => (
                 <tr key={o.id}>
-                  <td style={{ verticalAlign: "top" }}><div style={{ fontSize: 14 }}>{o.text}</div><Badge tone="ember">{o.level}</Badge></td>
+                  <td className="rubric-outcome" style={{ verticalAlign: "top" }}><div style={{ fontSize: 14 }}>{o.text}</div><Badge tone="ember">{o.level}</Badge></td>
                   {[1, 2, 3, 4].map((l) => (
-                    <td key={l} style={{ verticalAlign: "top" }}>
+                    <td key={l} data-label={`${LEVEL_NAMES[l - 1]}${l === 3 ? " (required)" : ""}`} style={{ verticalAlign: "top" }}>
                       <div className="cell-ai"><AiButton compact busy={aiCell === `${o.id}:${l}`} label={`Write the ${LEVEL_NAMES[l - 1]} description with AI`} onClick={() => fillCell(o, l)} /></div>
                       <textarea className="textarea" aria-label={`${LEVEL_NAMES[l - 1]} for ${o.text}`} style={{ minHeight: 110, fontSize: 13, borderColor: l === 3 && !cells[`${o.id}:${l}`].trim() ? "var(--rose)" : undefined }}
                         value={cells[`${o.id}:${l}`]} onChange={(e) => setCells({ ...cells, [`${o.id}:${l}`]: e.target.value })} />
@@ -600,7 +600,7 @@ function ReaderStep({ a, onSaved }: any) {
             <div key={i} className="row edit-row">
               <input className="input" placeholder="Find two places where the pace speeds up." aria-label="Checkpoint" value={c.prompt} onChange={(e) => setCps(cps.map((x, j) => (j === i ? { ...x, prompt: e.target.value } : x)))} />
               <AiButton compact busy={aiRow === `c${i}`} label={c.prompt.trim() ? "Complete the checkpoint with AI" : "Write a checkpoint with AI"} onClick={() => checkpoint(i)} />
-              <label className="row hint" style={{ gap: 8, whiteSpace: "nowrap" }}>Required <Switch label="Required" checked={c.required} onChange={(v) => setCps(cps.map((x, j) => (j === i ? { ...x, required: v } : x)))} /></label>
+              <label className="row hint req" style={{ gap: 8, whiteSpace: "nowrap" }}>Required <Switch label="Required" checked={c.required} onChange={(v) => setCps(cps.map((x, j) => (j === i ? { ...x, required: v } : x)))} /></label>
               <Button variant="ghost" size="sm" icon={X} aria-label="Remove checkpoint" onClick={() => setCps(cps.filter((_, j) => j !== i))} />
             </div>
           ))}

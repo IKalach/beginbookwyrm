@@ -104,7 +104,7 @@ export default function Review() {
           </Card>
           {r.learner_model?.length > 0 && (
             <Card className="stack">
-              <div className="row"><h3 className="serif" style={{ fontSize: 17 }}>How they reasoned</h3><span className="spacer" /><span className="hint">Built from their answers and thinking during the review. Context only, never a grade.</span></div>
+              <div className="row wrap card-title"><h3 className="serif" style={{ fontSize: 17 }}>How they reasoned</h3><span className="spacer" /><span className="hint">Built from their answers during the review. Context only, never a grade.</span></div>
               {r.learner_model.map((m: any) => (
                 <div key={m.outcome_idx} className="stack-sm" style={{ paddingTop: 8, borderTop: "1px solid var(--line)" }}>
                   <b style={{ fontSize: 14 }}>Outcome {m.outcome_idx + 1}: <span className="muted" style={{ fontWeight: 400 }}>{m.outcome}</span></b>
@@ -120,7 +120,7 @@ export default function Review() {
             </Card>
           )}
           <Card className="stack">
-            <div className="row"><h3 className="serif" style={{ fontSize: 17 }}>Integrity signals</h3><span className="spacer" /><span className="hint">{r.note}</span></div>
+            <div className="row wrap card-title"><h3 className="serif" style={{ fontSize: 17 }}>Integrity signals</h3><span className="spacer" /><span className="hint">{r.note}</span></div>
             {r.integrity.length === 0 ? <p className="muted" style={{ fontSize: 14 }}>Nothing unusual during this review.</p> : (
               <div className="stack-sm">
                 {r.integrity.map((e: any, i: number) => { const [Ic, label] = EVENT[e.kind] ?? [Info, e.kind]; return (
@@ -177,7 +177,7 @@ function RatingCard({ rt, i, onLevel, onComment, onQuote, locked }: any) {
       </div>
       {rt.rationale && <p className="muted" style={{ fontSize: 13 }}>{rt.rationale}</p>}
       <div className="row">
-        <input className="input" style={{ height: 38 }} placeholder="Comment for the student (optional)" value={c} disabled={locked} onChange={(e) => setC(e.target.value)} onKeyDown={(e) => e.key === "Enter" && onComment(c)} />
+        <input className="input" style={{ height: 38 }} placeholder="Comment for the student" value={c} disabled={locked} onChange={(e) => setC(e.target.value)} onKeyDown={(e) => e.key === "Enter" && onComment(c)} />
         <Button size="sm" icon={Save} disabled={locked || c === (rt.comment ?? "")} onClick={() => onComment(c)} aria-label="Save comment" />
       </div>
     </Card>

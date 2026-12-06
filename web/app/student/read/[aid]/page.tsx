@@ -93,10 +93,10 @@ export default function Reader() {
             <div className="row" style={{ marginBottom: 16 }}><Badge tone="ember">{r.text_type}</Badge><Badge tone={r.mode === "summative" ? "rose" : "sky"}>{r.mode === "summative" ? "Graded review" : "Practice review"}</Badge></div>
             <h1>{r.title}</h1>
             <p className="muted" style={{ marginTop: 12, fontSize: 18 }}>{r.author}</p>
-            <div className="row" style={{ marginTop: 24 }}>
+            <div className="row wrap reader-tools" style={{ marginTop: 24 }}>
               <Button size="sm" variant="ghost" icon={ALargeSmall} onClick={() => setSize(size >= 28 ? 18 : size + 2)}>Text size</Button>
               <Button size="sm" variant="ghost" icon={focus ? Minimize2 : Maximize2} aria-pressed={focus} onClick={() => setFocus((f) => !f)}>{focus ? "Leave focus mode" : "Focus mode"}</Button>
-              <span className="hint">{r.read_aloud ? "Read aloud is on for you. Press the speaker next to any paragraph." : "Hover a paragraph to hear it read aloud."}</span>
+              <span className="hint reader-tip">{r.read_aloud ? "Read aloud is on for you. Press the speaker next to any paragraph." : <><span className="on-hover">Hover a paragraph to hear it read aloud.</span><span className="on-touch">Tap the speaker by a paragraph to hear it read aloud.</span></>}</span>
             </div>
           </header>
           {only && (
