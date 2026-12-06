@@ -1,0 +1,69 @@
+# Project status and next steps
+
+Last updated December 5, 2026.
+
+## New on this branch (December 5)
+
+- **Think-aloud channel** adapted from LearnHarness: a thinking box beside each answer (typed or dictated), self-rated confidence, "I don't know yet", a per-outcome learner model fed back into each question, and question "moves" (raise, narrow, press, clarify) that bracket the edge of the student's understanding. See `docs/THINK_ALOUD.md`.
+- **Voice mode (US-26)** pulled in from the stretch list: dictation with word-for-word transcripts (audio never stored), read-aloud of questions, a switch to turn it on and off. Test case ST-35.
+- **Tests renumbered to the Verification document.** The handoff's ST numbers didn't match Section 12; `tests/test_verification.py` now has ST-01 to ST-34 as written, including the previously missing ST-01, 04, 05, 06, 07, 08, 11, 14, 18, 21, 25, 28, 31 and 34. See `docs/VERIFICATION.md`.
+- **Gaps the tests exposed, now built:** first-time teacher tutorial with Replay from Help (ST-04), class QR code on the projector and a `/join?code=` link (ST-03, ST-06), the "Other" option with administrator sign-in and the guardian page (ST-01), disconnect and reconnect logging (ST-22), "chapter" text type (ST-07), calibration items checked for ownership and tied to a rubric version (ST-26, ST-29), labels tied to inputs (ST-31), and a fix so an aborted request no longer signs the user out.
+
+
+## Done and tested
+
+- **Backend** (FastAPI): all features from the Part 2 design.
+  - Accounts and sign-in.
+  - Classes and join codes.
+  - Authoring: PDF or text upload, outcomes with Bloom levels and verb checking, rubric descriptors, checkpoints and study terms, publishing gate.
+  - The timed review conversation.
+  - Guardrails and the safety path.
+  - Scoring with verbatim evidence.
+  - Teacher override, approval and audit trail.
+  - Gradebook with CSV export.
+  - Heat map.
+  - Grader calibration with weighted kappa.
+  - Survey.
+  - Privacy summary and deletion requests.
+- **Tests:** `pytest -q` runs 43 tests against the offline mock model, all passing: every Part 3 test case ST-01 to ST-34 plus ST-35, and the think-aloud tests. Steps that need a person are listed in `docs/VERIFICATION.md`.
+- **Frontend** (Next.js): every teacher and student screen is wired to the real API.
+  - Sign-in.
+  - Teacher overview, classes, class page (assignments, roster with accommodations, gradebook, settings), the five-step assignment builder, assignment page (submissions, heat map, calibration, survey), grading review, safety alerts and audit trail.
+  - Student home with class join, reader with checkpoints and read-aloud, review conversation with timer, paste blocking and tab-switch logging, feedback, survey.
+  - Privacy page.
+  - The app is styled to the approved design: tokens, fonts, buttons, cards and effects.
+- **Design:** the approved Claude Design canvas has 11 screens plus one combined, clickable "Website" board. Files are in `design/`.
+
+## Not verified yet
+
+1. **Gemini with a real key.** The `GeminiProvider` has never been called with a key, and `gemini-3.5-flash` is an unconfirmed default model name.
+   - Put the key in `api/.env`, then run `python scripts/gemini_smoke.py`. If the model name is rejected, change `GEMINI_CHAT_MODEL` and `GEMINI_SCORING_MODEL` in `.env`.
+   - Then run one full review through the UI with `AI_PROVIDER=gemini` and read the questions and ratings critically.
+2. **Docker Compose.** `docker-compose.yml` and both Dockerfiles were written but never run. Try `docker compose up --build`.
+3. **Manual verification steps** listed in `docs/VERIFICATION.md` (phone QR scan, NVDA and axe-core, contrast, voice in Chrome, Edge and Safari, TLS on the host), and ST-18 against staging with `scripts/load_test.py`.
+4. **Voice with a real key.** `GeminiProvider.transcribe` has not been called with a key yet. Record one clip in the review and check the transcript keeps fillers and `[pause]` marks.
+
+## Next tasks, in order
+
+1. **Gemini check** (item 1 above). Tune the system prompts in `engine/providers.py` (`TURN_SYSTEM`, `SCORE_SYSTEM`) if the questions are weak or the JSON is malformed.
+2. **EN-2 provider comparison.** Score the calibration transcripts with two configurations: `python scripts/compare_providers.py <model-a> <model-b> mock`. For two vendors, add a second `Provider` subclass.
+3. **Compare the remaining screens with the canvas.** The standalone Gradebook page (with class switcher), the sign-in hero and the review header now follow the canvas. Student home, reader and feedback, teacher overview, grading, class page, alerts and audit trail still need a side-by-side check against `design/screenshots/`. The app keeps the sidebar from the classmate's running-app screenshots rather than the canvas top bar.
+4. **Manual verification** (item 3 above). The ST-18 load script exists: `python scripts/load_test.py --base <staging-url>`.
+5. **Deploy the online demo.**
+   - API: a container host with managed PostgreSQL.
+   - Web: Vercel.
+   - Secrets go in the host's environment settings. See the README.
+6. **Before any real school use:**
+   - Add Alembic migrations.
+   - Rate-limit `/auth/login` and `/turn`.
+   - Rotate `JWT_SECRET`.
+   - Move the test clock behind an admin role.
+   - Add a scheduled job for `POST /privacy/run-retention`.
+
+## Decisions already made (keep them)
+
+- **Gemini** is the model, through the provider adapter, because the team has a paid key. Paid terms don't allow training on customer data, which the Part 2 privacy section requires.
+- **Students never see outcomes or the rubric** before or during a review.
+- **Formative reviews** release feedback at once and never count. **Summative reviews** need teacher approval and allow one attempt by default.
+- **Letter cutoffs** are in `orchestrator.LETTERS`. The weighted average is over the outcome weights.
+- **Integrity signals** (paste blocked, tab switch, fast long answer, answer request, manipulation, off-topic) are shown to the teacher for context only.

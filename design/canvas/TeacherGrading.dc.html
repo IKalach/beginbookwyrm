@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Teacher grading review</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:#1e1b1c;background:#fbf8f7}
+a{color:#c93f48}a:hover{color:#a8323a}
+.lift{transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease}
+.lift:hover{transform:translateY(-3px);border-color:#f3c3c6 !important;box-shadow:0 2px 4px rgba(40,20,22,.05),0 22px 40px -20px rgba(209,66,75,.4) !important}
+.btnp{transition:transform .18s ease,box-shadow .18s ease}
+.btnp:hover{color:#fff !important;transform:translateY(-1px);box-shadow:0 1px 0 rgba(255,255,255,.25) inset,0 14px 26px -10px rgba(209,66,75,.75) !important}
+.btnl{transition:all .18s ease}
+.btnl:hover{color:#c93f48 !important;border-color:#f3b9bd !important;background:#fff7f7 !important}
+.navlink{transition:background .15s,color .15s}
+.navlink:hover{background:#fdf1f1;color:#c93f48 !important}
+.rise{animation:rise .6s cubic-bezier(.2,.8,.2,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+input:focus,textarea:focus{outline:none;border-color:#e5676d !important;box-shadow:0 0 0 4px rgba(229,72,77,.14)}
+@media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
+</style>
+</helmet>
+<div style="min-height: 1000px; background: #fbf8f7; display: flex; flex-direction: column">
+  <header style="height: 64px; background: #fff; border-bottom: 1px solid #f0e6e5; display: flex; align-items: center; gap: 16px; padding: 0 24px; flex-wrap: wrap">
+    <svg width="30" height="30" viewBox="0 0 48 48" role="img" aria-label="Bookwyrm logo"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f06d72"></stop><stop offset="1" stop-color="#d1424b"></stop></linearGradient></defs><rect width="48" height="48" rx="12" fill="url(#lg)"></rect><path d="M9 34c5-2 10-2 15 1 5-3 10-3 15-1V15c-5-2-10-2-15 1-5-3-10-3-15-1z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"></path><path d="M24 16v19" stroke="#fff" stroke-width="2"></path></svg>
+    <nav aria-label="Breadcrumb" style="display: flex; align-items: center; gap: 8px; font-size: 14px; color: #857c7e"><a href="TeacherOverview.dc.html" style="color: #857c7e; text-decoration: none">Overview</a><span aria-hidden="true">/</span><a href="ClassDetail.dc.html" style="color: #857c7e; text-decoration: none">English 10, Period 2</a><span aria-hidden="true">/</span><span style="color: #1e1b1c; font-weight: 500">Marcus Thompson</span></nav>
+    <div style="margin-left: auto; display: flex; align-items: center; gap: 10px"><span style="width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg, #fde3e4, #f9c9cc); color: #b8333c; display: grid; place-items: center; font-size: 13px; font-weight: 600">MS</span><span style="font-size: 14px; font-weight: 500">Ms. Smith</span><a href="Main.dc.html" class="btnl" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 0 14px; border: 1px solid #e9dedd; border-radius: 10px; background: #fff; color: #1e1b1c; font: inherit; font-size: 13px; font-weight: 600; text-decoration: none; cursor: pointer">Sign out</a></div>
+  </header>
+
+  <main class="rise" style="flex: 1; padding: 28px 32px 40px; box-sizing: border-box; max-width: 1380px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 24px">
+    <div style="display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap">
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <span style="align-self: flex-start; height: 24px; padding: 0 10px; display: inline-flex; align-items: center; border-radius: 4px; background: #eaf2fc; color: #1f5fa8; font-size: 12px; font-weight: 600">Awaiting approval</span>
+        <h1 style="margin: 0; font-family: 'Fraunces', Georgia, serif; font-weight: 600; font-size: 32px; letter-spacing: -0.01em">Marcus Thompson, The Tell-Tale Heart</h1>
+        <p style="margin: 0; font-size: 14px; color: #6a6264">Submitted today at 9:18 AM. Check the evidence, adjust any rating, then approve.</p>
+      </div>
+      <button type="button" onClick="{{reset}}" class="btnl" style="margin-left: auto; height: 38px; padding: 0 16px; border: 1px solid #e9dedd; background: #fff; border-radius: 10px; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer">{{resetLabel}}</button>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+      <section aria-label="Transcript" style="flex: 999 1 520px; min-width: 0; background: #fff; border: 1px solid #f0e6e5; box-shadow: 0 1px 2px rgba(40,20,22,.04), 0 16px 36px -22px rgba(40,20,22,.22); border-radius: 14px">
+        <div style="padding: 14px 20px; border-bottom: 1px solid #f2ebea; display: flex; align-items: center; gap: 12px"><h2 style="margin: 0; font-family: 'Fraunces', Georgia, serif; font-weight: 600; font-size: 18px">Transcript</h2><span style="font-size: 13px; color: #857c7e">8 messages, 7 minutes 12 seconds</span></div>
+        <div style="padding: 20px; display: flex; flex-direction: column; gap: 16px">
+          <div style="display: flex; flex-direction: column; gap: 4px; max-width: 86%"><span style="font-size: 12px; color: #857c7e">Bookwyrm, outcome 1, paragraph 1</span><p style="margin: 0; padding: 12px 14px; background: #faf5f4; border: 1px solid #f2ebea; border-radius: 14px; font-size: 14px; line-height: 1.6">The narrator opens by insisting, &ldquo;why will you say that I am mad?&rdquo; What is he trying to convince you of, and what in his own words makes you doubt it?</p></div>
+          <div style="display: flex; flex-direction: column; gap: 4px; max-width: 86%; margin-left: auto"><span style="font-size: 12px; color: #857c7e; text-align: right">Marcus</span><p style="margin: 0; padding: 12px 14px; background: #fff5f5; border: 1px solid #f6d4d6; border-radius: 14px; font-size: 14px; line-height: 1.6">He wants us to think he is calm and sane. But <mark style="background: #fde4b8; color: inherit; padding: 0 2px">he spends a whole hour putting his head into the old man's room</mark>, which is obsessive, not calm.</p></div>
+          <div style="display: flex; flex-direction: column; gap: 4px; max-width: 86%"><span style="font-size: 12px; color: #857c7e">Bookwyrm, outcome 2, paragraph 4</span><p style="margin: 0; padding: 12px 14px; background: #faf5f4; border: 1px solid #f2ebea; border-radius: 14px; font-size: 14px; line-height: 1.6">Look at how that paragraph is written: &ldquo;I moved it slowly, very, very slowly.&rdquo; How does the repetition and pacing affect you as a reader?</p></div>
+          <div style="display: flex; flex-direction: column; gap: 4px; max-width: 86%; margin-left: auto"><span style="font-size: 12px; color: #857c7e; text-align: right">Marcus</span><p style="margin: 0; padding: 12px 14px; background: #fff5f5; border: 1px solid #f6d4d6; border-radius: 14px; font-size: 14px; line-height: 1.6">The repeated words slow everything down, so I wait with him and the suspense builds.</p></div>
+          <div style="display: flex; flex-direction: column; gap: 4px; max-width: 86%"><span style="font-size: 12px; color: #857c7e">Bookwyrm, outcome 3, paragraph 7</span><p style="margin: 0; padding: 12px 14px; background: #faf5f4; border: 1px solid #f2ebea; border-radius: 14px; font-size: 14px; line-height: 1.6">By the end he shrieks at the officers. Do you trust his account of what happened? Point to a line that shapes your answer.</p></div>
+          <div style="display: flex; flex-direction: column; gap: 4px; max-width: 86%; margin-left: auto"><span style="font-size: 12px; color: #857c7e; text-align: right">Marcus</span><p style="margin: 0; padding: 12px 14px; background: #fff5f5; border: 1px solid #f6d4d6; border-radius: 14px; font-size: 14px; line-height: 1.6">No. He keeps insisting he is calm, but his panic at the end shows he is not a reliable narrator.</p></div>
+        </div>
+        <div style="padding: 14px 20px; border-top: 1px solid #f2ebea; display: flex; flex-direction: column; gap: 6px"><h3 style="margin: 0; font-size: 14px; font-weight: 600">Integrity notes</h3><p style="margin: 0; font-size: 13px; color: #6a6264">One blocked paste at 9:13 AM. Notes are context only and never change the grade.</p></div>
+      </section>
+
+      <aside style="flex: 1 1 400px; display: flex; flex-direction: column; gap: 16px">
+        <section style="background: #fff; border: 1px solid #f0e6e5; box-shadow: 0 1px 2px rgba(40,20,22,.04), 0 16px 36px -22px rgba(40,20,22,.22); border-top: 3px solid #e5525a; border-radius: 14px; padding: 20px; display: flex; align-items: center; gap: 20px">
+          <div style="display: flex; flex-direction: column; align-items: center; min-width: 72px"><span style="font-family: 'Fraunces', Georgia, serif; font-size: 44px; font-weight: 600; line-height: 1; color: #d1424b">{{letter}}</span><span style="font-size: 12px; color: #857c7e; margin-top: 4px">{{avg}} of 4</span></div>
+          <div style="flex: 1; display: flex; flex-direction: column; gap: 10px"><span style="font-size: 13px; color: #6a6264">Grade if you approve now, weighted by outcome</span><sc-if value="{{notApproved}}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{approve}}" class="btnp" style="height: 40px; display: flex; align-items: center; justify-content: center; background: linear-gradient(180deg, #e4555c, #d1424b); color: #fff; box-shadow: 0 1px 0 rgba(255,255,255,.25) inset, 0 10px 20px -10px rgba(209,66,75,.7); border-radius: 10px; font-size: 14px; font-weight: 600; text-decoration: none; border: 0; font: inherit; font-weight: 600; cursor: pointer">Approve and release grade</button></sc-if><sc-if value="{{approved}}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 8px"><span style="height: 40px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 10px; background: #fdecec; color: #b8333c; font-size: 14px; font-weight: 700">Approved. Marcus can see his feedback.</span><a href="TeacherOverview.dc.html" style="font-size: 13px; font-weight: 600; text-align: center; text-decoration: none">Back to overview</a></div></sc-if></div>
+        </section>
+        <sc-for list="{{outcomes}}" as="o" hint-placeholder-count="3">
+          <section style="background: #fff; border: 1px solid #f0e6e5; box-shadow: 0 1px 2px rgba(40,20,22,.04), 0 16px 36px -22px rgba(40,20,22,.22); border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 12px">
+            <div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 12px; color: #857c7e">Outcome {{o.n}}, {{o.bloom}}</span><p style="margin: 0; font-size: 14px; line-height: 1.5; font-weight: 500">{{o.text}}</p></div>
+            <div role="radiogroup" aria-label="Level" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px">
+              <sc-for list="{{o.levels}}" as="l" hint-placeholder-count="4">
+                <button type="button" role="radio" aria-checked="{{l.on}}" onClick="{{l.pick}}" style="{{l.style}}">{{l.name}}</button>
+              </sc-for>
+            </div>
+            <span style="font-size: 12px; color: #857c7e">{{o.aiNote}}</span>
+            <div style="padding: 10px 12px; background: #faf5f4; border-left: 3px solid #d1424b; font-family: 'Fraunces', Georgia, serif; font-size: 14px; line-height: 1.5">&ldquo;{{o.quote}}&rdquo;</div>
+          </section>
+        </sc-for>
+      </aside>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1200}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { levels: [4, 3, 4], approved: false, reset: false }; }
+  renderVals() {
+    const names = ['Not yet', 'Developing', 'Proficient', 'Advanced'];
+    const base = [
+      { bloom: 'Understand', w: 0.3, ai: 4, text: "Explain how the narrator's claims of sanity are undercut by his own actions.", quote: "he spends a whole hour putting his head into the old man's room" },
+      { bloom: 'Analyze', w: 0.4, ai: 3, text: 'Analyze how Poe uses repetition and pacing to build suspense.', quote: 'The repeated words slow everything down, so I wait with him and the suspense builds' },
+      { bloom: 'Evaluate', w: 0.3, ai: 4, text: 'Evaluate whether the narrator is reliable, using evidence from the text.', quote: 'his panic at the end shows he is not a reliable narrator' },
+    ];
+    const lv = this.state.levels;
+    const outcomes = base.map((o, i) => ({
+      ...o, n: i + 1,
+      aiNote: lv[i] === o.ai ? 'Suggested by Bookwyrm: ' + names[o.ai - 1] : 'Changed from the suggested ' + names[o.ai - 1] + '. Recorded in the audit trail.',
+      levels: names.map((name, j) => ({
+        name, on: lv[i] === j + 1 ? 'true' : 'false',
+        pick: () => { const next = lv.slice(); next[i] = j + 1; this.setState({ levels: next }); },
+        style: 'height: 36px; border-radius: 10px; font: inherit; font-size: 12px; cursor: pointer; ' + (lv[i] === j + 1 ? 'background: #d1424b; color: #fff; border: 1px solid #d1424b; font-weight: 600' : 'background: #fff; color: #4a4345; border: 1px solid #e9dedd; font-weight: 500')
+      }))
+    }));
+    const avg = base.reduce((s, o, i) => s + o.w * lv[i], 0);
+    const cuts = [[3.75, 'A'], [3.5, 'A−'], [3.25, 'B+'], [3, 'B'], [2.75, 'B−'], [2.5, 'C+'], [2.25, 'C'], [2, 'C−'], [1.5, 'D'], [0, 'F']];
+    return { outcomes, avg: avg.toFixed(2), letter: cuts.find(([c]) => avg >= c)[1], approved: this.state.approved, notApproved: !this.state.approved,
+      approve: () => this.setState({ approved: true }), reset: () => this.setState({ reset: true }), resetLabel: this.state.reset ? 'New attempt allowed' : 'Allow another attempt' };
+  }
+}
+</script>
+</body>
+</html>

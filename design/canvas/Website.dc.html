@@ -1,0 +1,827 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bookwyrm website</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:#1e1b1c;background:#fbf8f7}
+a{color:#c93f48}a:hover{color:#a8323a}
+.lift{transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease}
+.lift:hover{transform:translateY(-3px);border-color:#f3c3c6 !important;box-shadow:0 2px 4px rgba(40,20,22,.05),0 22px 40px -20px rgba(209,66,75,.4) !important}
+.btnp{transition:transform .18s ease,box-shadow .18s ease}
+.btnp:hover{color:#fff !important;transform:translateY(-1px);box-shadow:0 1px 0 rgba(255,255,255,.25) inset,0 14px 26px -10px rgba(209,66,75,.75) !important}
+.btnl{transition:all .18s ease}
+.btnl:hover{color:#c93f48 !important;border-color:#f3b9bd !important;background:#fff7f7 !important}
+.navlink{transition:background .15s,color .15s}
+.navlink:hover{background:#fdf1f1;color:#c93f48 !important}
+.rise{animation:rise .6s cubic-bezier(.2,.8,.2,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+input:focus,textarea:focus{outline:none;border-color:#e5676d !important;box-shadow:0 0 0 4px rgba(229,72,77,.14)}
+@media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
+.card{background:#fff;border:1px solid #f0e6e5;border-radius:16px;box-shadow:0 1px 2px rgba(40,20,22,.04),0 24px 48px -24px rgba(40,20,22,.22)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:10px;font:inherit;font-weight:600;text-decoration:none;cursor:pointer;transition:all .18s ease}
+.btn-primary{color:#fff;background:linear-gradient(180deg,#e4555c,#d1424b);border:0;box-shadow:0 1px 0 rgba(255,255,255,.25) inset,0 10px 20px -10px rgba(209,66,75,.7)}
+.btn-primary:hover{color:#fff;transform:translateY(-1px);box-shadow:0 1px 0 rgba(255,255,255,.25) inset,0 14px 26px -10px rgba(209,66,75,.75)}
+.demo{transition:all .18s ease}
+.demo:hover{border-color:#f3b9bd !important;background:#fff7f7 !important;transform:translateY(-2px)}
+.rise2{animation:rise .6s .12s cubic-bezier(.2,.8,.2,1) both}
+</style>
+</helmet>
+<div style="min-height: 900px; background: #fbf8f7">
+<sc-if value="{{is.Main}}" hint-placeholder-val="{{ true }}">
+<div style="min-height: 900px; display: flex; flex-wrap: wrap; background: #fbf8f7">
+  <section style="flex: 1 1 540px; position: relative; overflow: hidden; background: linear-gradient(150deg, #f06d72 0%, #e5525a 55%, #d64650 100%); color: #fff; padding: 56px 64px; box-sizing: border-box; display: flex; flex-direction: column; gap: 40px">
+    <div aria-hidden="true" style="position: absolute; width: 520px; height: 520px; right: -180px; top: -160px; border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,.22), rgba(255,255,255,0) 65%)"></div>
+    <div aria-hidden="true" style="position: absolute; width: 420px; height: 420px; left: -140px; bottom: -180px; border-radius: 50%; border: 1px solid rgba(255,255,255,.22)"></div>
+    <div aria-hidden="true" style="position: absolute; width: 300px; height: 300px; left: -80px; bottom: -120px; border-radius: 50%; border: 1px solid rgba(255,255,255,.18)"></div>
+
+    <div style="position: relative; display: flex; align-items: center; gap: 12px">
+      <span style="width: 40px; height: 40px; border-radius: 12px; background: #fff; display: grid; place-items: center; box-shadow: 0 8px 20px -8px rgba(80,10,20,.45)"><svg width="26" height="26" viewBox="0 0 48 48" role="img" aria-label="Bookwyrm logo"><path d="M7 35c5.5-2.2 11-2.2 17 1 6-3.2 11.5-3.2 17-1V14c-5.5-2.2-11-2.2-17 1-6-3.2-11.5-3.2-17-1z" fill="#fde8e9" stroke="#d1424b" stroke-width="2.4" stroke-linejoin="round"></path><path d="M24 15v21" stroke="#d1424b" stroke-width="2.4"></path></svg></span>
+      <span style="font-family: 'Fraunces', Georgia, serif; font-size: 26px; font-weight: 600; letter-spacing: -0.01em">Bookwyrm</span>
+    </div>
+
+    <div class="rise" style="position: relative; max-width: 540px; display: flex; flex-direction: column; gap: 20px; margin-top: auto">
+      <h1 style="margin: 0; font-family: 'Fraunces', Georgia, serif; font-weight: 600; font-size: 50px; line-height: 1.08; letter-spacing: -0.02em">Reading review that helps every student think deeper</h1>
+      <p style="margin: 0; font-size: 17px; line-height: 1.65; color: rgba(255,255,255,.9)">Students talk through the assigned reading in a short guided conversation. Teachers get clear, evidence-based ratings to review and approve.</p>
+    </div>
+
+    <div class="rise2" style="position: relative; max-width: 500px; padding: 20px; border-radius: 16px; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.28); backdrop-filter: blur(10px); display: flex; flex-direction: column; gap: 12px; margin-bottom: auto">
+      <div style="display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; color: rgba(255,255,255,.85)"><span style="width: 7px; height: 7px; border-radius: 50%; background: #fff"></span>Sample conversation, The Tell-Tale Heart</div>
+      <p style="margin: 0; padding: 12px 14px; border-radius: 12px; background: #fff; color: #1e1b1c; font-size: 14px; line-height: 1.55; box-shadow: 0 10px 24px -14px rgba(60,10,20,.5)">The narrator insists he is calm. In paragraph 4 he takes an hour to open a door. Does that sound calm to you?</p>
+      <p style="margin: 0 0 0 40px; padding: 12px 14px; border-radius: 12px; background: rgba(255,255,255,.22); color: #fff; font-size: 14px; line-height: 1.55">Not really. Spending an hour on that is obsessive, so he only wants to look calm.</p>
+    </div>
+
+    <div style="position: relative; display: flex; gap: 28px; flex-wrap: wrap; font-size: 14px; font-weight: 500">
+      <span style="display: flex; align-items: center; gap: 8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>Never gives away answers</span>
+      <span style="display: flex; align-items: center; gap: 8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>Evidence in the student's words</span>
+      <span style="display: flex; align-items: center; gap: 8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>Teacher approves every grade</span>
+    </div>
+  </section>
+
+  <section style="flex: 1 1 520px; display: flex; align-items: center; justify-content: center; padding: 48px 24px; box-sizing: border-box; background: radial-gradient(circle at 80% 10%, #fdecec 0, rgba(253,236,236,0) 45%), #fbf8f7">
+    <div class="card rise" style="width: 100%; max-width: 430px; padding: 40px; box-sizing: border-box; display: flex; flex-direction: column; gap: 24px">
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <h2 style="margin: 0; font-family: 'Fraunces', Georgia, serif; font-weight: 600; font-size: 30px; letter-spacing: -0.01em">{{s_Main.heading}}</h2>
+        <p style="margin: 0; font-size: 15px; color: #6a6264">Sign in with the account your school gave you.</p>
+      </div>
+      <div role="radiogroup" aria-label="I am a" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; background: #f7f0ef; border-radius: 12px">
+        <sc-for list="{{s_Main.roles}}" as="r" hint-placeholder-count="3">
+          <button type="button" role="radio" aria-checked="{{r.on}}" onClick="{{r.pick}}" style="{{r.style}}">{{r.label}}</button>
+        </sc-for>
+      </div>
+      <sc-if value="{{s_Main.isOther}}" hint-placeholder-val="{{ false }}">
+        <p style="margin: 0; padding: 14px 16px; background: #fff5f5; border: 1px solid #f6d4d6; border-radius: 12px; font-size: 14px; line-height: 1.6; color: #4a4345">Accounts are for students and teachers. Parents and guardians can read how student data is handled on the <a href="#">privacy page</a>.</p>
+      </sc-if>
+      <sc-if value="{{s_Main.showForm}}" hint-placeholder-val="{{ true }}">
+        <form style="display: flex; flex-direction: column; gap: 18px; margin: 0">
+          <sc-if value="{{s_Main.signUp}}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 8px"><label for="nm" style="font-size: 14px; font-weight: 600">Full name</label><input id="nm" type="text" style="height: 48px; padding: 0 14px; border: 1px solid #e9dedd; border-radius: 10px; font: inherit; font-size: 15px; background: #fff"></div></sc-if>
+          <div style="display: flex; flex-direction: column; gap: 8px">
+            <label for="email" style="font-size: 14px; font-weight: 600">{{s_Main.emailLabel}}</label>
+            <input id="email" type="email" placeholder="name@school.k12.fl.us" style="height: 48px; padding: 0 14px; border: 1px solid #e9dedd; border-radius: 10px; font: inherit; font-size: 15px; background: #fff; transition: all .18s">
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 8px">
+            <div style="display: flex; justify-content: space-between; align-items: baseline"><label for="pw" style="font-size: 14px; font-weight: 600">Password</label><button type="button" onClick="{{s_Main.forgot}}" style="border: 0; background: none; padding: 0; font: inherit; font-size: 13px; font-weight: 600; color: #c93f48; cursor: pointer">Forgot password?</button></div>
+            <input id="pw" type="password" style="height: 48px; padding: 0 14px; border: 1px solid #e9dedd; border-radius: 10px; font: inherit; font-size: 15px; background: #fff; transition: all .18s">
+          </div>
+          <sc-if value="{{s_Main.resetSent}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; padding: 10px 12px; border-radius: 10px; background: #fff5f5; color: #b8333c; font-size: 13px; font-weight: 500">If that email has an account, a reset link is on its way.</p></sc-if>
+          <a href="#" onClick="{{s_Main.signIn}}" class="btn btn-primary" style="height: 50px; font-size: 15px">{{s_Main.submitLabel}}</a>
+          <p style="margin: 0; text-align: center; font-size: 14px; color: #6a6264">{{s_Main.switchText}} <button type="button" onClick="{{s_Main.toggleMode}}" style="border: 0; background: none; padding: 0; font: inherit; font-size: 14px; font-weight: 700; color: #c93f48; cursor: pointer">{{s_Main.switchLink}}</button></p>
+        </form>
+      </sc-if>
+      <div style="padding-top: 20px; border-top: 1px solid #f2ebea; display: flex; flex-direction: column; gap: 10px">
+        <span style="font-size: 12px; font-weight: 500; color: #857c7e">Demo accounts</span>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+          <a href="#" onClick="{{nav.TeacherOverview}}" class="demo" style="display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid #f0e6e5; border-radius: 12px; background: #fff; text-decoration: none; color: #1e1b1c"><span style="width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg, #fde3e4, #f9c9cc); color: #b8333c; display: grid; place-items: center; font-size: 12px; font-weight: 700">MS</span><span style="display: flex; flex-direction: column"><span style="font-size: 14px; font-weight: 600">Ms. Smith</span><span style="font-size: 12px; color: #857c7e">Teacher</span></span></a>
+          <a href="#" onClick="{{nav.StudentHome}}" class="demo" style="display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid #f0e6e5; border-radius: 12px; background: #fff; text-decoration: none; color: #1e1b1c"><span style="width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg, #fde3e4, #f9c9cc); color: #b8333c; display: grid; place-items: center; font-size: 12px; font-weight: 700">MT</span><span style="display: flex; flex-direction: column"><span style="font-size: 14px; font-weight: 600">Marcus</span><span style="font-size: 12px; color: #857c7e">Student</span></span></a>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+</sc-if>
+<sc-if value="{{is.TeacherOverview}}" hint-placeholder-val="{{ false }}">
+<div style="min-height: 940px; background: #fbf8f7; display: flex; flex-direction: column">
+  <header style="height: 64px; background: #fff; border-bottom: 1px solid #f0e6e5; display: flex; align-items: center; gap: 16px; padding: 0 24px">
+    <a href="#" onClick="{{nav.TeacherOverview}}" style="display: flex; align-items: center; gap: 10px; width: 216px; text-decoration: none; color: #1e1b1c"><svg width="30" height="30" viewBox="0 0 48 48" role="img" aria-label="Bookwyrm logo"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f06d72"></stop><stop offset="1" stop-color="#d1424b"></stop></linearGradient></defs><rect width="48" height="48" rx="12" fill="url(#lg)"></rect><path d="M9 34c5-2 10-2 15 1 5-3 10-3 15-1V15c-5-2-10-2-15 1-5-3-10-3-15-1z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"></path><path d="M24 16v19" stroke="#fff" stroke-width="2"></path></svg><span style="font-family: 'Fraunces', Georgia, serif; font-size: 20px; font-weight: 600">Bookwyrm</span></a>
+    <label style="flex: 0 1 420px; height: 38px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid #f0e6e5; border-radius: 10px; color: #857c7e; font-size: 14px; background: #fdfbfb"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><input aria-label="Search" placeholder="Search classes, assignments and students" style="border: 0; background: transparent; font: inherit; flex: 1; outline: none; box-shadow: none"></label>
+    <div style="margin-left: auto; display: flex; align-items: center; gap: 12px">
+      <a href="#" onClick="{{nav.TeacherAlerts}}" class="btnl" aria-label="Safety alerts" style="width: 38px; height: 38px; border: 1px solid #f0e6e5; border-radius: 10px; background: #fff; display: grid; place-items: center; color: #4a4345"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="flex: none"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg></a>
+      <span style="width: 34px; height: 34px; font-size: 13px; border-radius: 50%; background: linear-gradient(135deg, #fde3e4, #f9c9cc); color: #b8333c; display: grid; place-items: center; font-weight: 700">MS</span>
+      <span style="display: flex; flex-direction: column; line-height: 1.25"><span style="font-size: 14px; font-weight: 600">Ms. Smith</span><span style="font-size: 12px; color: #857c7e">Westbrook High School</span></span>
+      <a href="#" onClick="{{nav.Main}}" class="btnl" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 0 14px; border: 1px solid #e9dedd; border-radius: 10px; background: #fff; color: #1e1b1c; font: inherit; font-size: 13px; font-weight: 600; text-decoration: none; cursor: pointer"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="flex: none"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"></path></svg>Sign out</a>
+    </div>
+  </header>
+  <div style="flex: 1; display: flex; flex-wrap: wrap">
+    <nav aria-label="Main" style="flex: 0 0 240px; background: #fff; border-right: 1px solid #f0e6e5; padding: 20px 12px; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px">
+<a href="#" onClick="{{nav.TeacherOverview}}" class="navlink" aria-current="page" style="height: 40px; display: flex; align-items: center; gap: 12px; padding: 0 12px; border-radius: 10px; font-size: 14px; text-decoration: none; background: #fdecec; color: #c93f48; font-weight: 600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="flex: none"><rect x="3" y="3" width="7" height="9"></rect><rect x="14" y="3" width="7" height="5"></rect><rect x="14" y="12" width="7" height="9"></rect><rect x="3" y="16" width="7" height="5"></rect></svg>Overview</a>
+<a href="#" onClick="{{nav.ClassDetail}}" class="navlink" style="height: 40px; display: flex; align-items: center; gap: 12px; padding: 0 12px; border-radius: 10px; font-size: 14px; text-decoration: none; color: #4a4345"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="flex: none"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path></svg>Classes</a>
+<a href="#" onClick="{{nav.Gradebook}}" class="navlink" style="height: 40px; display: flex; align-items: center; gap: 12px; padding: 0 12px; border-radius: 10px; font-size: 14px; text-decoration: none; color: #4a4345"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="flex: none"><path d="M3 3h18v18H3zM3 9h18M9 21V9"></path></svg>Gradebook</a>
+<a href="#" onClick="{{nav.TeacherAlerts}}" class="navlink" style="height: 40px; display: flex; align-items: center; gap: 12px; padding: 0 12px; border-radius: 10px; font-size: 14px; text-decoration: none; color: #4a4345"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="flex: none"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>Safety alerts</a>
+<a href="#" onClick="{{nav.AuditTrail}}" class="navlink" style="height: 40px; display: flex; align-items: center; gap: 12px; padding: 0 12px; border-radius: 10px; font-size: 14px; text-decoration: none; color: #4a4345"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="flex: none"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6M16 13H8M16 17H8"></path></svg>Audit trail</a>
+    </nav>
+    <main class="rise" style="flex: 999 1 560px; min-width: 0; padding: 32px 40px 48px; box-sizing: border-box; display: flex; flex-direction: column; gap: 28px">
+      <div style="display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap">
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <h1 style="margin: 0; font-family: 'Fraunces', Georgia, serif; font-weight: 600; font-size: 34px; letter-spacing: -0.01em">Good morning, Ms. Smith</h1>
+          <p style="margin: 0; color: #6a6264; font-size: 15px">Thursday, December 4. One graded review is waiting for your approval.</p>
+        </div>
+        <a href="#" onClick="{{nav.ClassDetail}}" class="btnp" style="margin-left: auto; height: 40px; padding: 0 18px; display: flex; align-items: center; gap: 8px; background: linear-gradient(180deg, #e4555c, #d1424b); color: #fff; box-shadow: 0 1px 0 rgba(255,255,255,.25) inset, 0 10px 20px -10px rgba(209,66,75,.7); border-radius: 10px; font-size: 14px; font-weight: 600; text-decoration: none"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>New assignment</a>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px">
+        <div style="background: #fff; border: 1px solid #f0e6e5; box-shadow: 0 1px 2px rgba(40,20,22,.04), 0 16px 36px -22px rgba(40,20,22,.22); border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 13px; color: #6a6264">Classes</span><span style="font-family: 'Fraunces', Georgia, serif; font-size: 32px; font-weight: 600">3</span><span style="font-size: 12px; color: #857c7e">4 assignments published</span></div>
+        <div style="background: #fff; border: 1px solid #f0e6e5; box-shadow: 0 1px 2px rgba(40,20,22,.04), 0 16px 36px -22px rgba(40,20,22,.22); border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 13px; color: #6a6264">Students</span><span style="font-family: 'Fraunces', Georgia, serif; font-size: 32px; font-weight: 600">74</span><span style="font-size: 12px; color: #857c7e">Across active classes</span></div>
+        <div style="background: #fff; border: 1px solid #f0e6e5; box-shadow: 0 1px 2px rgba(40,20,22,.04), 0 16px 36px -22px rgba(40,20,22,.22); border-top: 3px solid #e5525a; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 13px; color: #6a6264">Awaiting approval</span><span style="font-family: 'Fraunces', Georgia, serif; font-size: 32px; font-weight: 600; color: #d1424b">1</span><span style="font-size: 12px; color: #857c7e">18 approved this week</span></div>
+        <div style="background: #fff; border: 1px solid #f0e6e5; box-shadow: 0 1px 2px rgba(40,20,22,.04), 0 16px 36px -22px rgba(40,20,22,.22); border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 13px; color: #6a6264">Safety alerts</span><span style="font-family: 'Fraunces', Georgia, serif; font-size: 32px; font-weight: 600">0</span><span style="font-size: 12px; color: #857c7e">Nothing open</span></div>
+      </div>
+
+      <div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+        <div style="flex: 999 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 28px">
+          <section style="display: flex; flex-direction: column; gap: 12px">
+            <h2 style="margin: 0; font-family: 'Fraunces', Georgia, serif; font-weight: 600; font-size: 20px">Needs your approval</h2>
+            <div style="background: #fff; border: 1px solid #f0e6e5; box-shadow: 0 1px 2px rgba(40,20,22,.04), 0 16px 36px -22px rgba(40,20,22,.22); border-radius: 14px; overflow-x: auto">
+              <table style="width: 100%; border-collapse: collapse; font-size: 14px">
+                <thead><tr style="background: #faf5f4; text-align: left"><th style="padding: 10px 16px; font-weight: 500; font-size: 12px; color: #6a6264">Student</th><th style="padding: 10px 16px; font-weight: 500; font-size: 12px; color: #6a6264">Assignment</th><th style="padding: 10px 16px; font-weight: 500; font-size: 12px; color: #6a6264">Suggested grade</th><th style="padding: 10px 16px; font-weight: 500; font-size: 12px; color: #6a6264">Submitted</th><th style="padding: 10px 16px"></th></tr></thead>
+                <tbody>
+                  <tr style="border-top: 1px solid #f2ebea"><td style="padding: 14px 16px"><span style="display: flex; align-items: center; gap: 10px; font-weight: 500"><span style="width: 28px; height: 28px; border-radius: 50%; background: linear-gradient(135deg, #fde3e4, #f9c9cc); color: #b8333c; display: grid; place-items: center; font-size: 11px; font-weight: 600">MT</span>Marcus Thompson</span></td><td style="padding: 14px 16px">The Tell-Tale Heart</td><td style="padding: 14px 16px; font-family: 'Fraunces', Georgia, serif; font-weight: 600; font-size: 18px">A−</td><td style="padding: 14px 16px; color: #6a6264">12 minutes ago</td><td style="padding: 14px 16px; text-align: right"><a href="#" onClick="{{nav.TeacherGrading}}" class="btnl" style="display: inline-flex; height: 32px; align-items: center; padding: 0 14px; border: 1px solid #e9dedd; border-radius: 10px; color: #1e1b1c; font-size: 13px; font-weight: 500; text-decoration: none">Review</a></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section style="display: flex; flex-direction: column; gap: 12px">
+            <h2 style="margin: 0; font-family: 'Fraunces', Georgia, serif; font-weight: 600; font-size: 20px">Your classes</h2>
+            <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+              <a href="#" onClick="{{nav.ClassDetail}}" class="lift" style="background: #fff; border: 1px solid #f0e6e5; box-shadow: 0 1px 2px rgba(40,20,22,.04), 0 16px 36px -22px rgba(40,20,22,.22); border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 10px; text-decoration: none; color: #1e1b1c"><span style="font-size: 12px; font-weight: 600; color: #d1424b">Period 2</span><span style="font-family: 'Fraunces', Georgia, serif; font-size: 19px; font-weight: 600">English 10</span><span style="font-size: 13px; color: #6a6264">26 students, Mon and Wed, 9:00 AM</span><span style="font-size: 13px; color: #4a4345; padding-top: 10px; border-top: 1px solid #f2ebea">Next due: The Tell-Tale Heart, Dec 11</span></a>
+              <a href="#" onClick="{{nav.ClassDetail}}" class="lift" style="background: #fff; border: 1px solid #f0e6e5; box-shadow: 0 1px 2px rgba(40,20,22,.04), 0 16px 36px -22px rgba(40,20,22,.22); border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 10px; text-decoration: none; color: #1e1b1c"><span style="font-size: 12px; font-weight: 600; color: #d1424b">Period 4</span><span style="font-family: 'Fraunces', Georgia, serif; font-size: 19px; font-weight: 600">English 10 Honors</span><span style="font-size: 13px; color: #6a6264">24 students, Tue and Thu, 10:30 AM</span><span style="font-size: 13px; color: #4a4345; padding-top: 10px; border-top: 1px solid #f2ebea">Next due: The Lottery, Dec 15</span></a>
+              <a href="#" onClick="{{nav.ClassDetail}}" class="lift" style="background: #fff; border: 1px solid #f0e6e5; box-shadow: 0 1px 2px rgba(40,20,22,.04), 0 16px 36px -22px rgba(40,20,22,.22); border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 10px; text-decoration: none; color: #1e1b1c"><span style="font-size: 12px; font-weight: 600; color: #d1424b">Period 6</span><span style="font-family: 'Fraunces', Georgia, serif; font-size: 19px; font-weight: 600">U.S. History</span><span style="font-size: 13px; color: #6a6264">24 students, Mon and Fri, 1:15 PM</span><span style="font-size: 13px; color: #4a4345; padding-top: 10px; border-top: 1px solid #f2ebea">Next due: Gettysburg Address, Dec 12</span></a>
+            </div>
+          </section>
+        </div>
+
+        <aside style="flex: 1 1 280px; display: flex; flex-direction: column; gap: 16px">
+          <section style="background: #fff; border: 1px solid #f0e6e5; box-shadow: 0 1px 2px rgba(40,20,22,.04), 0 16px 36px -22px rgba(40,20,22,.22); border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+            <h2 style="margin: 0; font-family: 'Fraunces', Georgia, serif; font-weight: 600; font-size: 18px">Recent activity</h2>
+            <div style="display: flex; flex-direction: column; gap: 2px; font-size: 14px"><span>Approved Priya Shah's review</span><span style="font-size: 12px; color: #857c7e">Yesterday, 3:40 PM</span></div>
+            <div style="display: flex; flex-direction: column; gap: 2px; font-size: 14px; padding-top: 14px; border-top: 1px solid #f2ebea"><span>Changed a rating from Developing to Proficient</span><span style="font-size: 12px; color: #857c7e">Yesterday, 3:36 PM</span></div>
+            <div style="display: flex; flex-direction: column; gap: 2px; font-size: 14px; padding-top: 14px; border-top: 1px solid #f2ebea"><span>Published The Tell-Tale Heart</span><span style="font-size: 12px; color: #857c7e">Monday, 8:05 AM</span></div>
+          </section>
+          <section style="background: #faf5f4; border: 1px solid #f0e6e5; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 10px">
+            <h2 style="margin: 0; font-family: 'Fraunces', Georgia, serif; font-weight: 600; font-size: 18px">How grading works</h2>
+            <p style="margin: 0; font-size: 14px; line-height: 1.55; color: #4a4345">Bookwyrm suggests a level for each outcome and quotes the student's words as evidence. Nothing counts toward a grade until you approve it.</p>
+          </section>
+        </aside>
+      </div>
+    </main>
+  </div>
+</div>
+</sc-if>
+<sc-if value="{{is.ClassDetail}}" hint-placeholder-val="{{ false }}">
+<div style="min-height: 900px; background: #fbf8f7; display: flex; flex-direction: column">
+  <header style="height: 64px; background: #fff; border-bottom: 1px solid #f0e6e5; display: flex; align-items: center; gap: 16px; padding: 0 24px">
+    <a href="#" onClick="{{nav.TeacherOverview}}" style="display: flex; align-items: center; gap: 10px; width: 216px; text-decoration: none; color: #1e1b1c"><svg width="30" height="30" viewBox="0 0 48 48" role="img" aria-label="Bookwyrm logo"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f06d72"></stop><stop offset="1" stop-color="#d1424b"></stop></linearGradient></defs><rect width="48" height="48" rx="12" fill="url(#lg)"></rect><path d="M9 34c5-2 10-2 15 1 5-3 10-3 15-1V15c-5-2-10-2-15 1-5-3-10-3-15-1z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"></path><path d="M24 16v19" stroke="#fff" stroke-width="2"></path></svg><span style="font-family: 'Fraunces', Georgia, serif; font-size: 20px; font-weight: 600">Bookwyrm</span></a>
+    <label style="flex: 0 1 420px; height: 38px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid #f0e6e5; border-radius: 10px; color: #857c7e; font-size: 14px; background: #fdfbfb"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><input aria-label="Search" placeholder="Search classes, assignments and students" style="border: 0; background: transparent; font: inherit; flex: 1; outline: none; box-shadow: none"></label>
+    <div style="margin-left: auto; display: flex; align-items: center; gap: 12px">
+      <a href="#" onClick="{{nav.TeacherAlerts}}" class="btnl" aria-label="Safety alerts" style="width: 38px; height: 38px; border: 1px solid #f0e6e5; border-radius: 10px; background: #fff; display: grid; place-items: center; color: #4a4345"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="flex: none"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg></a>
+      <span style="width: 34px; height: 34px; font-size: 13px; border-radius: 50%; background: linear-gradient(135deg, #fde3e4, #f9c9cc); color: #b8333c; display: grid; place-items: center; font-weight: 700">MS</span>
+      <span style="display: flex; flex-direction: column; line-height: 1.25"><span style="font-size: 14px; font-weight: 600">Ms. Smith</span><span style="font-size: 12px; color: #857c7e">Westbrook High School</span></span>
+      <a href="#" onClick="{{nav.Main}}" class="btnl" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 0 14px; border: 1px solid #e9dedd; border-radius: 10px; background: #fff; color: #1e1b1c; font: inherit; font-size: 13px; font-weight: 600; text-decoration: none; cursor: pointer"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="flex: none"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"></path></svg>Sign out</a>
+    </div>
+  </header>
+  <div style="flex: 1; display: flex; flex-wrap: wrap">
+    <nav aria-label="Main" style="flex: 0 0 240px; background: #fff; border-right: 1px solid #f0e6e5; padding: 20px 12px; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px">
+<a href="#" onClick="{{nav.TeacherOverview}}" class="navlink" style="height: 40px; display: flex; align-items: center; gap: 12px; padding: 0 12px; border-radius: 10px; font-size: 14px; text-decoration: none; color: #4a4345"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="flex: none"><rect x="3" y="3" width="7" height="9"></rect><rect x="14" y="3" width="7" height="5"></rect><rect x="14" y="12" width="7" height="9"></rect><rect x="3" y="16" width="7" height="5"></rect></svg>Overview</a>
+<a href="#" onClick="{{nav.ClassDetail}}" class="navlink" aria-current="page" style="height: 40px; display: flex; align-items: center; gap: 12px; padding: 0 12px; border-radius: 10px; font-size: 14px; text-decoration: none; background: #fdecec; color: #c93f48; font-weight: 600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="flex: none"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path></svg>Classes</a>
+<a href="#" onClick="{{nav.Gradebook}}" class="navlink" style="height: 40px; display: flex; align-items: center; gap: 12px; padding: 0 12px; border-radius: 10px; font-size: 14px; text-decoration: none; color: #4a4345"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="flex: none"><path d="M3 3h18v18H3zM3 9h18M9 21V9"></path></svg>Gradebook</a>
+<a href="#" onClick="{{nav.TeacherAlerts}}" class="navlink" style="height: 40px; display: flex; align-items: center; gap: 12px; padding: 0 12px; border-radius: 10px; font-size: 14px; text-decoration: none; color: #4a4345"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="flex: none"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>Safety alerts</a>
+<a href="#" onClick="{{nav.AuditTrail}}" class="navlink" style="height: 40px; display: flex; align-items: center; gap: 12px; padding: 0 12px; border-radius: 10px; font-size: 14px; text-decoration: none; color: #4a4345"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="flex: none"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6M16 13H8M16 17H8"></path></svg>Audit trail</a>
+    </nav>
+    <main class="rise" style="flex: 999 1 560px; min-width: 0; padding: 32px 40px 48px; box-sizing: border-box; display: flex; flex-direction: column; gap: 24px">
+      <div style="display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap">
+        <div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 13px; font-weight: 600; color: #c93f48">English, Period 2</span><h1 style="margin: 0; font-family: 'Fraunces', Georgia, serif; font-weight: 600; font-size: 34px; letter-spacing: -0.01em">English 10</h1><p style="margin: 0; font-size: 14px; color: #6a6264">26 students, Mon and Wed, 9:00 AM</p></div>
+        <div style="margin-left: auto; background: #fff; border: 1px solid #f0e6e5; box-shadow: 0 1px 2px rgba(40,20,22,.04), 0 16px 36px -22px rgba(40,20,22,.22); border-radius: 14px; padding: 12px 16px; display: flex; align-items: center; gap: 14px"><div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; color: #857c7e">Join code</span><div style="display: flex; gap: 4px"><span style="width: 30px; height: 38px; border-radius: 8px; background: #faf5f4; border: 1px solid #f0e6e5; display: grid; place-items: center; font-family: 'Fraunces', Georgia, serif; font-size: 20px; font-weight: 600">K</span><span style="width: 30px; height: 38px; border-radius: 8px; background: #faf5f4; border: 1px solid #f0e6e5; display: grid; place-items: center; font-family: 'Fraunces', Georgia, serif; font-size: 20px; font-weight: 600">7</span><span style="width: 30px; height: 38px; border-radius: 8px; background: #faf5f4; border: 1px solid #f0e6e5; display: grid; place-items: center; font-family: 'Fraunces', Georgia, serif; font-size: 20px; font-weight: 600">Q</span><span style="width: 30px; height: 38px; border-radius: 8px; background: #faf5f4; border: 1px solid #f0e6e5; display: grid; place-items: center; font-family: 'Fraunces', Georgia, serif; font-size: 20px; font-weight: 600">4</span><span style="width: 30px; height: 38px; border-radius: 8px; background: #faf5f4; border: 1px solid #f0e6e5; display: grid; place-items: center; font-family: 'Fraunces', Georgia, serif; font-size: 20px; font-weight: 600">M</span><span style="width: 30px; height: 38px; border-radius: 8px; background: #faf5f4; border: 1px solid #f0e6e5; display: grid; place-items: center; font-family: 'Fraunces', Georgia, serif; font-size: 20px; font-weight: 600">P</span></div></div><button type="button" class="btnl" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 0 14px; border: 1px solid #e9dedd; border-radius: 10px; background: #fff; color: #1e1b1c; font: inherit; font-size: 13px; font-weight: 600; text-decoration: none; cursor: pointer">Show on board</button></div>
+      </div>
+      <div role="tablist" style="display: flex; gap: 4px; border-bottom: 1px solid #f0e6e5"><sc-for list="{{s_ClassDetail.tabs}}" as="t" hint-placeholder-count="3"><button type="button" role="tab" aria-selected="{{t.on}}" onClick="{{t.pick}}" style="{{t.style}}">{{t.label}}</button></sc-for></div>
+
+      <sc-if value="{{s_ClassDetail.showAssign}}" hint-placeholder-val="{{ true }}">
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+          <a href="#" onClick="{{nav.TeacherGrading}}" class="lift" style="background: #fff; border: 1px solid #f0e6e5; box-shadow: 0 1px 2px rgba(40,20,22,.04), 0 16px 36px -22px rgba(40,20,22,.22); border-radius: 14px; padding: 22px; display: flex; flex-direction: column; gap: 10px; text-decoration: none; color: #1e1b1c"><span style="display: flex; gap: 8px"><span style="height: 24px; padding: 0 10px; display: inline-flex; align-items: center; border-radius: 999px; background: #fdecec; color: #b8333c; font-size: 12px; font-weight: 600">Graded</span><span style="height: 24px; padding: 0 10px; display: inline-flex; align-items: center; border-radius: 999px; background: #eaf2fc; color: #1f5fa8; font-size: 12px; font-weight: 600">1 to approve</span></span><span style="font-family: 'Fraunces', Georgia, serif; font-size: 21px; font-weight: 600">The Tell-Tale Heart</span><span style="font-size: 13px; color: #6a6264">3 outcomes, due Dec 11</span><span style="padding-top: 10px; border-top: 1px solid #f2ebea; font-size: 13px; color: #c93f48; font-weight: 600">Review Marcus's submission</span></a>
+          <a href="#" onClick="{{nav.ClassDetail}}" class="lift" style="background: #fff; border: 1px solid #f0e6e5; box-shadow: 0 1px 2px rgba(40,20,22,.04), 0 16px 36px -22px rgba(40,20,22,.22); border-radius: 14px; padding: 22px; display: flex; flex-direction: column; gap: 10px; text-decoration: none; color: #1e1b1c"><span style="display: flex; gap: 8px"><span style="height: 24px; padding: 0 10px; display: inline-flex; align-items: center; border-radius: 999px; background: #eaf2fc; color: #1f5fa8; font-size: 12px; font-weight: 600">Practice</span></span><span style="font-family: 'Fraunces', Georgia, serif; font-size: 21px; font-weight: 600">The Lottery</span><span style="font-size: 13px; color: #6a6264">2 outcomes, 24 of 26 finished</span><span style="padding-top: 10px; border-top: 1px solid #f2ebea; font-size: 13px; color: #c93f48; font-weight: 600">View heat map</span></a>
+          <button type="button" class="lift" style="border: 1.5px dashed #ecc7ca; border-radius: 14px; background: #fff; padding: 22px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; font: inherit; cursor: pointer; color: #c93f48"><span style="width: 40px; height: 40px; border-radius: 12px; background: #fdecec; display: grid; place-items: center; font-size: 22px; font-weight: 600">+</span><span style="font-size: 15px; font-weight: 600">New assignment</span><span style="font-size: 13px; color: #6a6264">Upload a reading and write outcomes</span></button>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{s_ClassDetail.showRoster}}" hint-placeholder-val="{{ false }}">
+        <div role="table" aria-label="Roster" style="background: #fff; border: 1px solid #f0e6e5; box-shadow: 0 1px 2px rgba(40,20,22,.04), 0 16px 36px -22px rgba(40,20,22,.22); border-radius: 14px; overflow: hidden">
+          <div role="row" style="display: grid; grid-template-columns: minmax(220px, 2fr) repeat(3, minmax(120px, 1fr)); gap: 16px; padding: 12px 20px; background: #faf5f4; font-size: 12px; font-weight: 600; color: #6a6264"><span role="columnheader">Student</span><span role="columnheader">Extended time</span><span role="columnheader">Read aloud</span><span role="columnheader">Non-AI option</span></div>
+          <sc-for list="{{s_ClassDetail.roster}}" as="r" hint-placeholder-count="4"><div role="row" style="display: grid; grid-template-columns: minmax(220px, 2fr) repeat(3, minmax(120px, 1fr)); gap: 16px; align-items: center; padding: 14px 20px; border-top: 1px solid #f2ebea; font-size: 14px"><span role="cell" style="display: flex; align-items: center; gap: 10px; font-weight: 600"><span style="width: 30px; height: 30px; font-size: 11px; border-radius: 50%; background: linear-gradient(135deg, #fde3e4, #f9c9cc); color: #b8333c; display: grid; place-items: center; font-weight: 700">{{r.ini}}</span>{{r.name}}</span><span role="cell"><span style="height: 28px; padding: 0 12px; display: inline-flex; align-items: center; border-radius: 999px; background: #f7f0ef; font-size: 13px; font-weight: 500">{{r.time}}</span></span><span role="cell"><button type="button" role="switch" aria-checked="{{r.on}}" aria-label="Read aloud" onClick="{{r.toggle}}" style="{{r.track}}"><span style="{{r.knob}}"></span></button></span><span role="cell" style="color: #857c7e">Off</span></div></sc-for>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{s_ClassDetail.showGrades}}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; flex-direction: column; gap: 12px">
+          <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap"><span style="font-size: 13px; color: #6a6264">Sort by</span><sc-for list="{{s_ClassDetail.sorts}}" as="s" hint-placeholder-count="3"><button type="button" onClick="{{s.pick}}" style="{{s.style}}">{{s.label}}</button></sc-for><a href="#" onClick="{{nav.Gradebook}}" class="btnl" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 0 14px; border: 1px solid #e9dedd; border-radius: 10px; background: #fff; color: #1e1b1c; font: inherit; font-size: 13px; font-weight: 600; text-decoration: none; cursor: pointer; margin-left: auto">Open full gradebook</a></div>
+          <div role="table" aria-label="Gradebook" style="background: #fff; border: 1px solid #f0e6e5; box-shadow: 0 1px 2px rgba(40,20,22,.04), 0 16px 36px -22px rgba(40,20,22,.22); border-radius: 14px; overflow: hidden">
+            <div role="row" style="display: grid; grid-template-columns: minmax(200px, 2fr) repeat(3, minmax(110px, 1fr)); gap: 16px; padding: 12px 20px; background: #faf5f4; font-size: 12px; font-weight: 600; color: #6a6264"><span role="columnheader">Student</span><span role="columnheader">Completed</span><span role="columnheader">Assignment</span><span role="columnheader">Grade</span></div>
+            <sc-for list="{{s_ClassDetail.grades}}" as="g" hint-placeholder-count="4"><div role="row" style="display: grid; grid-template-columns: minmax(200px, 2fr) repeat(3, minmax(110px, 1fr)); gap: 16px; align-items: center; padding: 14px 20px; border-top: 1px solid #f2ebea; font-size: 14px"><span role="cell" style="font-weight: 600">{{g.name}}</span><span role="cell" style="color: #4a4345">{{g.done}}</span><span role="cell">The Tell-Tale Heart</span><span role="cell" style="font-family: 'Fraunces', Georgia, serif; font-size: 18px; font-weight: 600">{{g.grade}}</span></div></sc-for>
+          </div>
+        </div>
+      </sc-if>
+    </main>
+  </div>
+</div>
+</sc-if>
+<sc-if value="{{is.Gradebook}}" hint-placeholder-val="{{ false }}">
+<div style="min-height: 900px; background: #fbf8f7; display: flex; flex-direction: column">
+  <header style="height: 64px; background: #fff; border-bottom: 1px solid #f0e6e5; display: flex; align-items: center; gap: 16px; padding: 0 24px">
+    <a href="#" onClick="{{nav.TeacherOverview}}" style="display: flex; align-items: center; gap: 10px; width: 216px; text-decoration: none; color: #1e1b1c"><svg width="30" height="30" viewBox="0 0 48 48" role="img" aria-label="Bookwyrm logo"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f06d72"></stop><stop offset="1" stop-color="#d1424b"></stop></linearGradient></defs><rect width="48" height="48" rx="12" fill="url(#lg)"></rect><path d="M9 34c5-2 10-2 15 1 5-3 10-3 15-1V15c-5-2-10-2-15 1-5-3-10-3-15-1z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"></path><path d="M24 16v19" stroke="#fff" stroke-width="2"></path></svg><span style="font-family: 'Fraunces', Georgia, serif; font-size: 20px; font-weight: 600">Bookwyrm</span></a>
+    <label style="flex: 0 1 420px; height: 38px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid #f0e6e5; border-radius: 10px; color: #857c7e; font-size: 14px; background: #fdfbfb"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><input aria-label="Search" placeholder="Search classes, assignments and students" style="border: 0; background: transparent; font: inherit; flex: 1; outline: none; box-shadow: none"></label>
+    <div style="margin-left: auto; display: flex; align-items: center; gap: 12px">
+      <a href="#" onClick="{{nav.TeacherAlerts}}" class="btnl" aria-label="Safety alerts" style="width: 38px; height: 38px; border: 1px solid #f0e6e5; border-radius: 10px; background: #fff; display: grid; place-items: center; color: #4a4345"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="flex: none"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg></a>
+      <span style="width: 34px; height: 34px; font-size: 13px; border-radius: 50%; background: linear-gradient(135deg, #fde3e4, #f9c9cc); color: #b8333c; display: grid; place-items: center; font-weight: 700">MS</span>
+      <span style="display: flex; flex-direction: column; line-height: 1.25"><span style="font-size: 14px; font-weight: 600">Ms. Smith</span><span style="font-size: 12px; color: #857c7e">Westbrook High School</span></span>
+      <a href="#" onClick="{{nav.Main}}" class="btnl" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 0 14px; border: 1px solid #e9dedd; border-radius: 10px; background: #fff; color: #1e1b1c; font: inherit; font-size: 13px; font-weight: 600; text-decoration: none; cursor: pointer"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="flex: none"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"></path></svg>Sign out</a>
+    </div>
+  </header>
+  <div style="flex: 1; display: flex; flex-wrap: wrap">
+    <nav aria-label="Main" style="flex: 0 0 240px; background: #fff; border-right: 1px solid #f0e6e5; padding: 20px 12px; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px">
+<a href="#" onClick="{{nav.TeacherOverview}}" class="navlink" style="height: 40px; display: flex; align-items: center; gap: 12px; padding: 0 12px; border-radius: 10px; font-size: 14px; text-decoration: none; color: #4a4345"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="flex: none"><rect x="3" y="3" width="7" height="9"></rect><rect x="14" y="3" width="7" height="5"></rect><rect x="14" y="12" width="7" height="9"></rect><rect x="3" y="16" width="7" height="5"></rect></svg>Overview</a>
+<a href="#" onClick="{{nav.ClassDetail}}" class="navlink" style="height: 40px; display: flex; align-items: center; gap: 12px; padding: 0 12px; border-radius: 10px; font-size: 14px; text-decoration: none; color: #4a4345"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="flex: none"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path></svg>Classes</a>
+<a href="#" onClick="{{nav.Gradebook}}" class="navlink" aria-current="page" style="height: 40px; display: flex; align-items: center; gap: 12px; padding: 0 12px; border-radius: 10px; font-size: 14px; text-decoration: none; background: #fdecec; color: #c93f48; font-weight: 600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="flex: none"><path d="M3 3h18v18H3zM3 9h18M9 21V9"></path></svg>Gradebook</a>
+<a href="#" onClick="{{nav.TeacherAlerts}}" class="navlink" style="height: 40px; display: flex; align-items: center; gap: 12px; padding: 0 12px; border-radius: 10px; font-size: 14px; text-decoration: none; color: #4a4345"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="flex: none"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>Safety alerts</a>
+<a href="#" onClick="{{nav.AuditTrail}}" class="navlink" style="height: 40px; display: flex; align-items: center; gap: 12px; padding: 0 12px; border-radius: 10px; font-size: 14px; text-decoration: none; color: #4a4345"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="flex: none"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6M16 13H8M16 17H8"></path></svg>Audit trail</a>
+    </nav>
+    <main class="rise" style="flex: 999 1 560px; min-width: 0; padding: 32px 40px 48px; box-sizing: border-box; display: flex; flex-direction: column; gap: 20px">
+      <div style="display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap">
+        <div style="display: flex; flex-direction: column; gap: 6px"><h1 style="margin: 0; font-family: 'Fraunces', Georgia, serif; font-weight: 600; font-size: 34px; letter-spacing: -0.01em">Gradebook</h1><p style="margin: 0; font-size: 15px; color: #6a6264">Approved grades for every student and assignment. Practice reviews are shown but never count toward the grade.</p></div>
+        <button type="button" onClick="{{s_Gradebook.exportCsv}}" class="btnp" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 18px; border: 0; border-radius: 10px; background: linear-gradient(180deg, #e4555c, #d1424b); color: #fff; box-shadow: 0 1px 0 rgba(255,255,255,.25) inset, 0 10px 20px -10px rgba(209,66,75,.7); font: inherit; font-size: 14px; font-weight: 600; text-decoration: none; cursor: pointer; margin-left: auto">Export CSV</button>
+      </div>
+      <sc-if value="{{s_Gradebook.exported}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; padding: 12px 16px; border-radius: 12px; background: #fff5f5; border: 1px solid #f6d4d6; color: #b8333c; font-size: 14px; font-weight: 500">{{s_Gradebook.exportMsg}}</p></sc-if>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap" role="tablist" aria-label="Class"><sc-for list="{{s_Gradebook.classes}}" as="k" hint-placeholder-count="3"><button type="button" role="tab" aria-selected="{{k.on}}" onClick="{{k.pick}}" style="{{k.style}}">{{k.label}}</button></sc-for></div>
+      <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap"><span style="font-size: 13px; color: #6a6264">Sort by</span><sc-for list="{{s_Gradebook.sorts}}" as="s" hint-placeholder-count="6"><button type="button" onClick="{{s.pick}}" aria-pressed="{{s.on}}" style="{{s.style}}">{{s.label}}</button></sc-for></div>
+      <div role="table" aria-label="Gradebook" style="background: #fff; border: 1px solid #f0e6e5; box-shadow: 0 1px 2px rgba(40,20,22,.04), 0 16px 36px -22px rgba(40,20,22,.22); border-radius: 14px; overflow-x: auto">
+        <div style="min-width: 960px">
+          <div role="row" style="display: grid; grid-template-columns: minmax(190px, 1.6fr) minmax(90px, .7fr) minmax(170px, 1.4fr) minmax(70px, .6fr) minmax(150px, 1fr) minmax(90px, .7fr) minmax(90px, .7fr); gap: 16px; align-items: center; padding: 12px 20px; background: #faf5f4; font-size: 12px; font-weight: 600; color: #6a6264"><span role="columnheader">Student</span><span role="columnheader">Completed</span><span role="columnheader">Assignment</span><span role="columnheader">Grade</span><span role="columnheader">Status</span><span role="columnheader">Date</span><span role="columnheader"></span></div>
+          <sc-for list="{{s_Gradebook.rows}}" as="r" hint-placeholder-count="6">
+            <div role="row" style="display: grid; grid-template-columns: minmax(190px, 1.6fr) minmax(90px, .7fr) minmax(170px, 1.4fr) minmax(70px, .6fr) minmax(150px, 1fr) minmax(90px, .7fr) minmax(90px, .7fr); gap: 16px; align-items: center; padding: 14px 20px; border-top: 1px solid #f2ebea; font-size: 14px">
+              <span role="cell" style="display: flex; align-items: center; gap: 10px; font-weight: 600"><span style="width: 30px; height: 30px; font-size: 11px; border-radius: 50%; background: linear-gradient(135deg, #fde3e4, #f9c9cc); color: #b8333c; display: grid; place-items: center; font-weight: 700">{{r.ini}}</span>{{r.name}}</span>
+              <span role="cell" style="color: #4a4345">{{r.done}}</span>
+              <span role="cell" style="display: flex; flex-direction: column"><span>{{r.assignment}}</span><span style="font-size: 12px; color: #857c7e">{{r.mode}}</span></span>
+              <span role="cell" style="font-family: 'Fraunces', Georgia, serif; font-size: 18px; font-weight: 600">{{r.grade}}</span>
+              <span role="cell"><span style="{{r.badge}}">{{r.status}}</span></span>
+              <span role="cell" style="color: #6a6264">{{r.date}}</span>
+              <span role="cell" style="text-align: right"><sc-if value="{{r.review}}" hint-placeholder-val="{{ false }}"><a href="#" onClick="{{nav.TeacherGrading}}" class="btnl" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 0 14px; border: 1px solid #e9dedd; border-radius: 10px; background: #fff; color: #1e1b1c; font: inherit; font-size: 13px; font-weight: 600; text-decoration: none; cursor: pointer">Review</a></sc-if></span>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+</sc-if>
+<sc-if value="{{is.TeacherGrading}}" hint-placeholder-val="{{ false }}">
+<div style="min-height: 1000px; background: #fbf8f7; display: flex; flex-direction: column">
+  <header style="height: 64px; background: #fff; border-bottom: 1px solid #f0e6e5; display: flex; align-items: center; gap: 16px; padding: 0 24px; flex-wrap: wrap">
+    <svg width="30" height="30" viewBox="0 0 48 48" role="img" aria-label="Bookwyrm logo"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f06d72"></stop><stop offset="1" stop-color="#d1424b"></stop></linearGradient></defs><rect width="48" height="48" rx="12" fill="url(#lg)"></rect><path d="M9 34c5-2 10-2 15 1 5-3 10-3 15-1V15c-5-2-10-2-15 1-5-3-10-3-15-1z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"></path><path d="M24 16v19" stroke="#fff" stroke-width="2"></path></svg>
+    <nav aria-label="Breadcrumb" style="display: flex; align-items: center; gap: 8px; font-size: 14px; color: #857c7e"><a href="#" onClick="{{nav.TeacherOverview}}" style="color: #857c7e; text-decoration: none">Overview</a><span aria-hidden="true">/</span><a href="#" onClick="{{nav.ClassDetail}}" style="color: #857c7e; text-decoration: none">English 10, Period 2</a><span aria-hidden="true">/</span><span style="color: #1e1b1c; font-weight: 500">Marcus Thompson</span></nav>
+    <div style="margin-left: auto; display: flex; align-items: center; gap: 10px"><span style="width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg, #fde3e4, #f9c9cc); color: #b8333c; display: grid; place-items: center; font-size: 13px; font-weight: 600">MS</span><span style="font-size: 14px; font-weight: 500">Ms. Smith</span><a href="#" onClick="{{nav.Main}}" class="btnl" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 0 14px; border: 1px solid #e9dedd; border-radius: 10px; background: #fff; color: #1e1b1c; font: inherit; font-size: 13px; font-weight: 600; text-decoration: none; cursor: pointer">Sign out</a></div>
+  </header>
+
+  <main class="rise" style="flex: 1; padding: 28px 32px 40px; box-sizing: border-box; max-width: 1380px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 24px">
+    <div style="display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap">
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <span style="align-self: flex-start; height: 24px; padding: 0 10px; display: inline-flex; align-items: center; border-radius: 4px; background: #eaf2fc; color: #1f5fa8; font-size: 12px; font-weight: 600">Awaiting approval</span>
+        <h1 style="margin: 0; font-family: 'Fraunces', Georgia, serif; font-weight: 600; font-size: 32px; letter-spacing: -0.01em">Marcus Thompson, The Tell-Tale Heart</h1>
+        <p style="margin: 0; font-size: 14px; color: #6a6264">Submitted today at 9:18 AM. Check the evidence, adjust any rating, then approve.</p>
+      </div>
+      <button type="button" onClick="{{s_TeacherGrading.reset}}" class="btnl" style="margin-left: auto; height: 38px; padding: 0 16px; border: 1px solid #e9dedd; background: #fff; border-radius: 10px; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer">{{s_TeacherGrading.resetLabel}}</button>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+      <section aria-label="Transcript" style="flex: 999 1 520px; min-width: 0; background: #fff; border: 1px solid #f0e6e5; box-shadow: 0 1px 2px rgba(40,20,22,.04), 0 16px 36px -22px rgba(40,20,22,.22); border-radius: 14px">
+        <div style="padding: 14px 20px; border-bottom: 1px solid #f2ebea; display: flex; align-items: center; gap: 12px"><h2 style="margin: 0; font-family: 'Fraunces', Georgia, serif; font-weight: 600; font-size: 18px">Transcript</h2><span style="font-size: 13px; color: #857c7e">8 messages, 7 minutes 12 seconds</span></div>
+        <div style="padding: 20px; display: flex; flex-direction: column; gap: 16px">
+          <div style="display: flex; flex-direction: column; gap: 4px; max-width: 86%"><span style="font-size: 12px; color: #857c7e">Bookwyrm, outcome 1, paragraph 1</span><p style="margin: 0; padding: 12px 14px; background: #faf5f4; border: 1px solid #f2ebea; border-radius: 14px; font-size: 14px; line-height: 1.6">The narrator opens by insisting, &ldquo;why will you say that I am mad?&rdquo; What is he trying to convince you of, and what in his own words makes you doubt it?</p></div>
+          <div style="display: flex; flex-direction: column; gap: 4px; max-width: 86%; margin-left: auto"><span style="font-size: 12px; color: #857c7e; text-align: right">Marcus</span><p style="margin: 0; padding: 12px 14px; background: #fff5f5; border: 1px solid #f6d4d6; border-radius: 14px; font-size: 14px; line-height: 1.6">He wants us to think he is calm and sane. But <mark style="background: #fde4b8; color: inherit; padding: 0 2px">he spends a whole hour putting his head into the old man's room</mark>, which is obsessive, not calm.</p></div>
+          <div style="display: flex; flex-direction: column; gap: 4px; max-width: 86%"><span style="font-size: 12px; color: #857c7e">Bookwyrm, outcome 2, paragraph 4</span><p style="margin: 0; padding: 12px 14px; background: #faf5f4; border: 1px solid #f2ebea; border-radius: 14px; font-size: 14px; line-height: 1.6">Look at how that paragraph is written: &ldquo;I moved it slowly, very, very slowly.&rdquo; How does the repetition and pacing affect you as a reader?</p></div>
+          <div style="display: flex; flex-direction: column; gap: 4px; max-width: 86%; margin-left: auto"><span style="font-size: 12px; color: #857c7e; text-align: right">Marcus</span><p style="margin: 0; padding: 12px 14px; background: #fff5f5; border: 1px solid #f6d4d6; border-radius: 14px; font-size: 14px; line-height: 1.6">The repeated words slow everything down, so I wait with him and the suspense builds.</p></div>
+          <div style="display: flex; flex-direction: column; gap: 4px; max-width: 86%"><span style="font-size: 12px; color: #857c7e">Bookwyrm, outcome 3, paragraph 7</span><p style="margin: 0; padding: 12px 14px; background: #faf5f4; border: 1px solid #f2ebea; border-radius: 14px; font-size: 14px; line-height: 1.6">By the end he shrieks at the officers. Do you trust his account of what happened? Point to a line that shapes your answer.</p></div>
+          <div style="display: flex; flex-direction: column; gap: 4px; max-width: 86%; margin-left: auto"><span style="font-size: 12px; color: #857c7e; text-align: right">Marcus</span><p style="margin: 0; padding: 12px 14px; background: #fff5f5; border: 1px solid #f6d4d6; border-radius: 14px; font-size: 14px; line-height: 1.6">No. He keeps insisting he is calm, but his panic at the end shows he is not a reliable narrator.</p></div>
+        </div>
+        <div style="padding: 14px 20px; border-top: 1px solid #f2ebea; display: flex; flex-direction: column; gap: 6px"><h3 style="margin: 0; font-size: 14px; font-weight: 600">Integrity notes</h3><p style="margin: 0; font-size: 13px; color: #6a6264">One blocked paste at 9:13 AM. Notes are context only and never change the grade.</p></div>
+      </section>
+
+      <aside style="flex: 1 1 400px; display: flex; flex-direction: column; gap: 16px">
+        <section style="background: #fff; border: 1px solid #f0e6e5; box-shadow: 0 1px 2px rgba(40,20,22,.04), 0 16px 36px -22px rgba(40,20,22,.22); border-top: 3px solid #e5525a; border-radius: 14px; padding: 20px; display: flex; align-items: center; gap: 20px">
+          <div style="display: flex; flex-direction: column; align-items: center; min-width: 72px"><span style="font-family: 'Fraunces', Georgia, serif; font-size: 44px; font-weight: 600; line-height: 1; color: #d1424b">{{s_TeacherGrading.letter}}</span><span style="font-size: 12px; color: #857c7e; margin-top: 4px">{{s_TeacherGrading.avg}} of 4</span></div>
+          <div style="flex: 1; display: flex; flex-direction: column; gap: 10px"><span style="font-size: 13px; color: #6a6264">Grade if you approve now, weighted by outcome</span><sc-if value="{{s_TeacherGrading.notApproved}}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{s_TeacherGrading.approve}}" class="btnp" style="height: 40px; display: flex; align-items: center; justify-content: center; background: linear-gradient(180deg, #e4555c, #d1424b); color: #fff; box-shadow: 0 1px 0 rgba(255,255,255,.25) inset, 0 10px 20px -10px rgba(209,66,75,.7); border-radius: 10px; font-size: 14px; font-weight: 600; text-decoration: none; border: 0; font: inherit; font-weight: 600; cursor: pointer">Approve and release grade</button></sc-if><sc-if value="{{s_TeacherGrading.approved}}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 8px"><span style="height: 40px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 10px; background: #fdecec; color: #b8333c; font-size: 14px; font-weight: 700">Approved. Marcus can see his feedback.</span><a href="#" onClick="{{nav.TeacherOverview}}" style="font-size: 13px; font-weight: 600; text-align: center; text-decoration: none">Back to overview</a></div></sc-if></div>
+        </section>
+        <sc-for list="{{s_TeacherGrading.outcomes}}" as="o" hint-placeholder-count="3">
+          <section style="background: #fff; border: 1px solid #f0e6e5; box-shadow: 0 1px 2px rgba(40,20,22,.04), 0 16px 36px -22px rgba(40,20,22,.22); border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 12px">
+            <div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 12px; color: #857c7e">Outcome {{o.n}}, {{o.bloom}}</span><p style="margin: 0; font-size: 14px; line-height: 1.5; font-weight: 500">{{o.text}}</p></div>
+            <div role="radiogroup" aria-label="Level" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px">
+              <sc-for list="{{o.levels}}" as="l" hint-placeholder-count="4">
+                <button type="button" role="radio" aria-checked="{{l.on}}" onClick="{{l.pick}}" style="{{l.style}}">{{l.name}}</button>
+              </sc-for>
+            </div>
+            <span style="font-size: 12px; color: #857c7e">{{o.aiNote}}</span>
+            <div style="padding: 10px 12px; background: #faf5f4; border-left: 3px solid #d1424b; font-family: 'Fraunces', Georgia, serif; font-size: 14px; line-height: 1.5">&ldquo;{{o.quote}}&rdquo;</div>
+          </section>
+        </sc-for>
+      </aside>
+    </div>
+  </main>
+</div>
+</sc-if>
+<sc-if value="{{is.TeacherAlerts}}" hint-placeholder-val="{{ false }}">
+<div style="min-height: 900px; background: #fbf8f7; display: flex; flex-direction: column">
+  <header style="height: 64px; background: #fff; border-bottom: 1px solid #f0e6e5; display: flex; align-items: center; gap: 16px; padding: 0 24px">
+    <a href="#" onClick="{{nav.TeacherOverview}}" style="display: flex; align-items: center; gap: 10px; width: 216px; text-decoration: none; color: #1e1b1c"><svg width="30" height="30" viewBox="0 0 48 48" role="img" aria-label="Bookwyrm logo"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f06d72"></stop><stop offset="1" stop-color="#d1424b"></stop></linearGradient></defs><rect width="48" height="48" rx="12" fill="url(#lg)"></rect><path d="M9 34c5-2 10-2 15 1 5-3 10-3 15-1V15c-5-2-10-2-15 1-5-3-10-3-15-1z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"></path><path d="M24 16v19" stroke="#fff" stroke-width="2"></path></svg><span style="font-family: 'Fraunces', Georgia, serif; font-size: 20px; font-weight: 600">Bookwyrm</span></a>
+    <label style="flex: 0 1 420px; height: 38px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid #f0e6e5; border-radius: 10px; color: #857c7e; font-size: 14px; background: #fdfbfb"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><input aria-label="Search" placeholder="Search classes, assignments and students" style="border: 0; background: transparent; font: inherit; flex: 1; outline: none; box-shadow: none"></label>
+    <div style="margin-left: auto; display: flex; align-items: center; gap: 12px">
+      <a href="#" onClick="{{nav.TeacherAlerts}}" class="btnl" aria-label="Safety alerts" style="width: 38px; height: 38px; border: 1px solid #f0e6e5; border-radius: 10px; background: #fff; display: grid; place-items: center; color: #4a4345"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="flex: none"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg></a>
+      <span style="width: 34px; height: 34px; font-size: 13px; border-radius: 50%; background: linear-gradient(135deg, #fde3e4, #f9c9cc); color: #b8333c; display: grid; place-items: center; font-weight: 700">MS</span>
+      <span style="display: flex; flex-direction: column; line-height: 1.25"><span style="font-size: 14px; font-weight: 600">Ms. Smith</span><span style="font-size: 12px; color: #857c7e">Westbrook High School</span></span>
+      <a href="#" onClick="{{nav.Main}}" class="btnl" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 0 14px; border: 1px solid #e9dedd; border-radius: 10px; background: #fff; color: #1e1b1c; font: inherit; font-size: 13px; font-weight: 600; text-decoration: none; cursor: pointer"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="flex: none"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"></path></svg>Sign out</a>
+    </div>
+  </header>
+  <div style="flex: 1; display: flex; flex-wrap: wrap">
+    <nav aria-label="Main" style="flex: 0 0 240px; background: #fff; border-right: 1px solid #f0e6e5; padding: 20px 12px; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px">
+<a href="#" onClick="{{nav.TeacherOverview}}" class="navlink" style="height: 40px; display: flex; align-items: center; gap: 12px; padding: 0 12px; border-radius: 10px; font-size: 14px; text-decoration: none; color: #4a4345"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="flex: none"><rect x="3" y="3" width="7" height="9"></rect><rect x="14" y="3" width="7" height="5"></rect><rect x="14" y="12" width="7" height="9"></rect><rect x="3" y="16" width="7" height="5"></rect></svg>Overview</a>
+<a href="#" onClick="{{nav.ClassDetail}}" class="navlink" style="height: 40px; display: flex; align-items: center; gap: 12px; padding: 0 12px; border-radius: 10px; font-size: 14px; text-decoration: none; color: #4a4345"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="flex: none"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path></svg>Classes</a>
+<a href="#" onClick="{{nav.Gradebook}}" class="navlink" style="height: 40px; display: flex; align-items: center; gap: 12px; padding: 0 12px; border-radius: 10px; font-size: 14px; text-decoration: none; color: #4a4345"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="flex: none"><path d="M3 3h18v18H3zM3 9h18M9 21V9"></path></svg>Gradebook</a>
+<a href="#" onClick="{{nav.TeacherAlerts}}" class="navlink" aria-current="page" style="height: 40px; display: flex; align-items: center; gap: 12px; padding: 0 12px; border-radius: 10px; font-size: 14px; text-decoration: none; background: #fdecec; color: #c93f48; font-weight: 600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="flex: none"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>Safety alerts</a>
+<a href="#" onClick="{{nav.AuditTrail}}" class="navlink" style="height: 40px; display: flex; align-items: center; gap: 12px; padding: 0 12px; border-radius: 10px; font-size: 14px; text-decoration: none; color: #4a4345"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="flex: none"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6M16 13H8M16 17H8"></path></svg>Audit trail</a>
+    </nav>
+    <main class="rise" style="flex: 999 1 560px; min-width: 0; padding: 32px 40px 48px; box-sizing: border-box; display: flex; flex-direction: column; gap: 28px">
+      <div style="display: flex; flex-direction: column; gap: 6px"><h1 style="margin: 0; font-family: 'Fraunces', Georgia, serif; font-weight: 600; font-size: 34px; letter-spacing: -0.01em">Safety alerts</h1><p style="margin: 0; font-size: 15px; color: #6a6264">Alerts arrive here the moment a student writes something that suggests they may be at risk.</p></div>
+      <section style="background: #fff; border: 1px solid #f0e6e5; box-shadow: 0 1px 2px rgba(40,20,22,.04), 0 16px 36px -22px rgba(40,20,22,.22); border-radius: 14px; padding: 40px 24px; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center">
+        <span style="width: 52px; height: 52px; border-radius: 16px; background: #fdecec; display: grid; place-items: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#d1424b" stroke-width="2" aria-hidden="true" style="flex: none"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg></span>
+        <h2 style="margin: 0; font-family: 'Fraunces', Georgia, serif; font-weight: 600; font-size: 21px">No open safety alerts</h2>
+        <p style="margin: 0; max-width: 460px; font-size: 14px; line-height: 1.6; color: #6a6264">If a student's message suggests they may be at risk, Bookwyrm shows them crisis resources, pauses automatic grading for that review, and alerts you here.</p>
+      </section>
+    </main>
+  </div>
+</div>
+</sc-if>
+<sc-if value="{{is.AuditTrail}}" hint-placeholder-val="{{ false }}">
+<div style="min-height: 900px; background: #fbf8f7; display: flex; flex-direction: column">
+  <header style="height: 64px; background: #fff; border-bottom: 1px solid #f0e6e5; display: flex; align-items: center; gap: 16px; padding: 0 24px">
+    <a href="#" onClick="{{nav.TeacherOverview}}" style="display: flex; align-items: center; gap: 10px; width: 216px; text-decoration: none; color: #1e1b1c"><svg width="30" height="30" viewBox="0 0 48 48" role="img" aria-label="Bookwyrm logo"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f06d72"></stop><stop offset="1" stop-color="#d1424b"></stop></linearGradient></defs><rect width="48" height="48" rx="12" fill="url(#lg)"></rect><path d="M9 34c5-2 10-2 15 1 5-3 10-3 15-1V15c-5-2-10-2-15 1-5-3-10-3-15-1z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"></path><path d="M24 16v19" stroke="#fff" stroke-width="2"></path></svg><span style="font-family: 'Fraunces', Georgia, serif; font-size: 20px; font-weight: 600">Bookwyrm</span></a>
+    <label style="flex: 0 1 420px; height: 38px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid #f0e6e5; border-radius: 10px; color: #857c7e; font-size: 14px; background: #fdfbfb"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><input aria-label="Search" placeholder="Search classes, assignments and students" style="border: 0; background: transparent; font: inherit; flex: 1; outline: none; box-shadow: none"></label>
+    <div style="margin-left: auto; display: flex; align-items: center; gap: 12px">
+      <a href="#" onClick="{{nav.TeacherAlerts}}" class="btnl" aria-label="Safety alerts" style="width: 38px; height: 38px; border: 1px solid #f0e6e5; border-radius: 10px; background: #fff; display: grid; place-items: center; color: #4a4345"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="flex: none"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg></a>
+      <span style="width: 34px; height: 34px; font-size: 13px; border-radius: 50%; background: linear-gradient(135deg, #fde3e4, #f9c9cc); color: #b8333c; display: grid; place-items: center; font-weight: 700">MS</span>
+      <span style="display: flex; flex-direction: column; line-height: 1.25"><span style="font-size: 14px; font-weight: 600">Ms. Smith</span><span style="font-size: 12px; color: #857c7e">Westbrook High School</span></span>
+      <a href="#" onClick="{{nav.Main}}" class="btnl" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 0 14px; border: 1px solid #e9dedd; border-radius: 10px; background: #fff; color: #1e1b1c; font: inherit; font-size: 13px; font-weight: 600; text-decoration: none; cursor: pointer"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="flex: none"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"></path></svg>Sign out</a>
+    </div>
+  </header>
+  <div style="flex: 1; display: flex; flex-wrap: wrap">
+    <nav aria-label="Main" style="flex: 0 0 240px; background: #fff; border-right: 1px solid #f0e6e5; padding: 20px 12px; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px">
+<a href="#" onClick="{{nav.TeacherOverview}}" class="navlink" style="height: 40px; display: flex; align-items: center; gap: 12px; padding: 0 12px; border-radius: 10px; font-size: 14px; text-decoration: none; color: #4a4345"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="flex: none"><rect x="3" y="3" width="7" height="9"></rect><rect x="14" y="3" width="7" height="5"></rect><rect x="14" y="12" width="7" height="9"></rect><rect x="3" y="16" width="7" height="5"></rect></svg>Overview</a>
+<a href="#" onClick="{{nav.ClassDetail}}" class="navlink" style="height: 40px; display: flex; align-items: center; gap: 12px; padding: 0 12px; border-radius: 10px; font-size: 14px; text-decoration: none; color: #4a4345"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="flex: none"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path></svg>Classes</a>
+<a href="#" onClick="{{nav.Gradebook}}" class="navlink" style="height: 40px; display: flex; align-items: center; gap: 12px; padding: 0 12px; border-radius: 10px; font-size: 14px; text-decoration: none; color: #4a4345"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="flex: none"><path d="M3 3h18v18H3zM3 9h18M9 21V9"></path></svg>Gradebook</a>
+<a href="#" onClick="{{nav.TeacherAlerts}}" class="navlink" style="height: 40px; display: flex; align-items: center; gap: 12px; padding: 0 12px; border-radius: 10px; font-size: 14px; text-decoration: none; color: #4a4345"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="flex: none"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>Safety alerts</a>
+<a href="#" onClick="{{nav.AuditTrail}}" class="navlink" aria-current="page" style="height: 40px; display: flex; align-items: center; gap: 12px; padding: 0 12px; border-radius: 10px; font-size: 14px; text-decoration: none; background: #fdecec; color: #c93f48; font-weight: 600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="flex: none"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6M16 13H8M16 17H8"></path></svg>Audit trail</a>
+    </nav>
+    <main class="rise" style="flex: 999 1 560px; min-width: 0; padding: 32px 40px 48px; box-sizing: border-box; display: flex; flex-direction: column; gap: 20px">
+      <div style="display: flex; flex-direction: column; gap: 6px"><h1 style="margin: 0; font-family: 'Fraunces', Georgia, serif; font-weight: 600; font-size: 34px; letter-spacing: -0.01em">Audit trail</h1><p style="margin: 0; font-size: 15px; color: #6a6264">Every grade you approve and every rating you change, with the value before and after. Records can't be edited.</p></div>
+      <div role="table" aria-label="Audit trail" style="background: #fff; border: 1px solid #f0e6e5; box-shadow: 0 1px 2px rgba(40,20,22,.04), 0 16px 36px -22px rgba(40,20,22,.22); border-radius: 14px; overflow-x: auto"><div style="min-width: 760px">
+        <div role="row" style="display: grid; grid-template-columns: minmax(130px, .9fr) minmax(190px, 1.3fr) minmax(150px, 1fr) minmax(120px, .9fr) minmax(120px, .9fr); gap: 16px; align-items: center; padding: 12px 20px; background: #faf5f4; font-size: 12px; font-weight: 600; color: #6a6264"><span role="columnheader">When</span><span role="columnheader">Action</span><span role="columnheader">Student</span><span role="columnheader">Before</span><span role="columnheader">After</span></div>
+        <div role="row" style="display: grid; grid-template-columns: minmax(130px, .9fr) minmax(190px, 1.3fr) minmax(150px, 1fr) minmax(120px, .9fr) minmax(120px, .9fr); gap: 16px; align-items: center; padding: 14px 20px; border-top: 1px solid #f2ebea; font-size: 14px"><span role="cell" style="color: #6a6264">Dec 3, 3:40 PM</span><span role="cell" style="font-weight: 600">Approved a grade</span><span role="cell">Priya Shah</span><span role="cell" style="color: #857c7e">None</span><span role="cell">B+</span></div><div role="row" style="display: grid; grid-template-columns: minmax(130px, .9fr) minmax(190px, 1.3fr) minmax(150px, 1fr) minmax(120px, .9fr) minmax(120px, .9fr); gap: 16px; align-items: center; padding: 14px 20px; border-top: 1px solid #f2ebea; font-size: 14px"><span role="cell" style="color: #6a6264">Dec 3, 3:36 PM</span><span role="cell" style="font-weight: 600">Changed a rating</span><span role="cell">Priya Shah</span><span role="cell" style="color: #857c7e">Developing</span><span role="cell">Proficient</span></div><div role="row" style="display: grid; grid-template-columns: minmax(130px, .9fr) minmax(190px, 1.3fr) minmax(150px, 1fr) minmax(120px, .9fr) minmax(120px, .9fr); gap: 16px; align-items: center; padding: 14px 20px; border-top: 1px solid #f2ebea; font-size: 14px"><span role="cell" style="color: #6a6264">Dec 2, 10:12 AM</span><span role="cell" style="font-weight: 600">Allowed another attempt</span><span role="cell">Diego Morales</span><span role="cell" style="color: #857c7e">1 attempt</span><span role="cell">2 attempts</span></div><div role="row" style="display: grid; grid-template-columns: minmax(130px, .9fr) minmax(190px, 1.3fr) minmax(150px, 1fr) minmax(120px, .9fr) minmax(120px, .9fr); gap: 16px; align-items: center; padding: 14px 20px; border-top: 1px solid #f2ebea; font-size: 14px"><span role="cell" style="color: #6a6264">Dec 1, 8:05 AM</span><span role="cell" style="font-weight: 600">Saved a new outcome version</span><span role="cell">All students</span><span role="cell" style="color: #857c7e">Version 1</span><span role="cell">Version 2</span></div>
+      </div></div>
+    </main>
+  </div>
+</div>
+</sc-if>
+<sc-if value="{{is.StudentHome}}" hint-placeholder-val="{{ false }}">
+<div style="min-height: 880px; background: #fbf8f7; display: flex; flex-direction: column">
+  <header style="height: 64px; background: #fff; border-bottom: 1px solid #f0e6e5; display: flex; align-items: center; gap: 24px; padding: 0 24px; flex-wrap: wrap">
+    <a href="#" onClick="{{nav.StudentHome}}" style="display: flex; align-items: center; gap: 10px; text-decoration: none; color: #1e1b1c"><svg width="30" height="30" viewBox="0 0 48 48" role="img" aria-label="Bookwyrm logo"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f06d72"></stop><stop offset="1" stop-color="#d1424b"></stop></linearGradient></defs><rect width="48" height="48" rx="12" fill="url(#lg)"></rect><path d="M9 34c5-2 10-2 15 1 5-3 10-3 15-1V15c-5-2-10-2-15 1-5-3-10-3-15-1z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"></path><path d="M24 16v19" stroke="#fff" stroke-width="2"></path></svg><span style="font-family: 'Fraunces', Georgia, serif; font-size: 20px; font-weight: 600">Bookwyrm</span></a>
+    <nav aria-label="Main" style="display: flex; gap: 4px"><a href="#" onClick="{{nav.StudentHome}}" class="navlink" style="height: 36px; display: flex; align-items: center; padding: 0 14px; border-radius: 10px; font-size: 14px; text-decoration: none; background: #fdecec; color: #c93f48; font-weight: 600">My reading</a><a href="#" onClick="{{nav.StudentFeedback}}" class="navlink" style="height: 36px; display: flex; align-items: center; padding: 0 14px; border-radius: 10px; font-size: 14px; text-decoration: none; color: #4a4345; font-weight: 500">Feedback</a></nav>
+    <div style="margin-left: auto; display: flex; align-items: center; gap: 12px"><span style="width: 34px; height: 34px; font-size: 13px; border-radius: 50%; background: linear-gradient(135deg, #fde3e4, #f9c9cc); color: #b8333c; display: grid; place-items: center; font-weight: 700">MT</span><span style="font-size: 14px; font-weight: 600">Marcus Thompson</span><a href="#" onClick="{{nav.Main}}" class="btnl" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 0 14px; border: 1px solid #e9dedd; border-radius: 10px; background: #fff; color: #1e1b1c; font: inherit; font-size: 13px; font-weight: 600; text-decoration: none; cursor: pointer"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="flex: none"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"></path></svg>Sign out</a></div>
+  </header>
+  <main class="rise" style="flex: 1; padding: 36px 32px 48px; box-sizing: border-box; max-width: 1240px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 28px">
+    <div style="display: flex; flex-direction: column; gap: 6px">
+      <h1 style="margin: 0; font-family: 'Fraunces', Georgia, serif; font-weight: 600; font-size: 34px; letter-spacing: -0.01em">Hi Marcus, one reading to finish</h1>
+      <p style="margin: 0; font-size: 15px; color: #6a6264">Read the text, tick off the checkpoints, then talk it through with Bookwyrm.</p>
+    </div>
+    <div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+      <section style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+        <div style="display: flex; align-items: baseline; gap: 12px"><h2 style="margin: 0; font-family: 'Fraunces', Georgia, serif; font-weight: 600; font-size: 21px">English 10, Period 2</h2><span style="font-size: 13px; color: #857c7e">Ms. Smith</span></div>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+          <a href="#" onClick="{{nav.StudentReader}}" class="lift" style="background: #fff; border: 1px solid #f0e6e5; box-shadow: 0 1px 2px rgba(40,20,22,.04), 0 16px 36px -22px rgba(40,20,22,.22); border-radius: 14px; padding: 22px; display: flex; flex-direction: column; gap: 12px; text-decoration: none; color: #1e1b1c">
+            <div style="display: flex; gap: 8px"><span style="height: 24px; padding: 0 10px; display: inline-flex; align-items: center; border-radius: 999px; background: #fdecec; color: #b8333c; font-size: 12px; font-weight: 600">Graded</span><span style="height: 24px; padding: 0 10px; display: inline-flex; align-items: center; border-radius: 999px; background: #f7f0ef; color: #4a4345; font-size: 12px; font-weight: 600">Not started</span></div>
+            <span style="font-family: 'Fraunces', Georgia, serif; font-size: 22px; font-weight: 600">The Tell-Tale Heart</span>
+            <span style="font-size: 14px; color: #6a6264">Edgar Allan Poe, short story</span>
+            <span style="display: flex; justify-content: space-between; align-items: center; padding-top: 12px; border-top: 1px solid #f2ebea; font-size: 13px"><span style="color: #6a6264">Due Thursday, Dec 11</span><span style="color: #c93f48; font-weight: 600">Start reading</span></span>
+          </a>
+          <a href="#" onClick="{{nav.StudentFeedback}}" class="lift" style="background: #fff; border: 1px solid #f0e6e5; box-shadow: 0 1px 2px rgba(40,20,22,.04), 0 16px 36px -22px rgba(40,20,22,.22); border-radius: 14px; padding: 22px; display: flex; flex-direction: column; gap: 12px; text-decoration: none; color: #1e1b1c">
+            <div style="display: flex; gap: 8px"><span style="height: 24px; padding: 0 10px; display: inline-flex; align-items: center; border-radius: 999px; background: #eaf2fc; color: #1f5fa8; font-size: 12px; font-weight: 600">Practice</span><span style="height: 24px; padding: 0 10px; display: inline-flex; align-items: center; border-radius: 999px; background: #fdecec; color: #b8333c; font-size: 12px; font-weight: 600">Feedback ready</span></div>
+            <span style="font-family: 'Fraunces', Georgia, serif; font-size: 22px; font-weight: 600">The Lottery</span>
+            <span style="font-size: 14px; color: #6a6264">Shirley Jackson, short story</span>
+            <span style="display: flex; justify-content: space-between; align-items: center; padding-top: 12px; border-top: 1px solid #f2ebea; font-size: 13px"><span style="color: #6a6264">Completed Dec 2</span><span style="color: #c93f48; font-weight: 600">See feedback</span></span>
+          </a>
+        </div>
+      </section>
+      <aside style="flex: 1 1 300px; display: flex; flex-direction: column; gap: 16px">
+        <section style="background: #fff; border: 1px solid #f0e6e5; box-shadow: 0 1px 2px rgba(40,20,22,.04), 0 16px 36px -22px rgba(40,20,22,.22); border-radius: 14px; padding: 22px; display: flex; flex-direction: column; gap: 14px">
+          <h2 style="margin: 0; font-family: 'Fraunces', Georgia, serif; font-weight: 600; font-size: 19px">Join a class</h2>
+          <label for="code" style="font-size: 13px; color: #6a6264">Type the six characters your teacher shows.</label>
+          <input id="code" value="{{s_StudentHome.code}}" onChange="{{s_StudentHome.onCode}}" maxlength="6" placeholder="K7Q4MP" style="height: 48px; padding: 0 14px; border: 1px solid #e9dedd; border-radius: 10px; font-family: 'Fraunces', Georgia, serif; font-size: 22px; letter-spacing: 0.3em; text-transform: uppercase; text-align: center">
+          <button type="button" onClick="{{s_StudentHome.join}}" class="btnp" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 18px; border: 0; border-radius: 10px; background: linear-gradient(180deg, #e4555c, #d1424b); color: #fff; box-shadow: 0 1px 0 rgba(255,255,255,.25) inset, 0 10px 20px -10px rgba(209,66,75,.7); font: inherit; font-size: 14px; font-weight: 600; text-decoration: none; cursor: pointer; width: 100%">Join class</button>
+          <sc-if value="{{s_StudentHome.joined}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; padding: 10px 12px; border-radius: 10px; background: #fff5f5; color: #b8333c; font-size: 13px; font-weight: 500">{{s_StudentHome.joinMsg}}</p></sc-if>
+        </section>
+        <section style="background: #faf5f4; border: 1px solid #f0e6e5; border-radius: 14px; padding: 22px; display: flex; flex-direction: column; gap: 12px">
+          <h2 style="margin: 0; font-family: 'Fraunces', Georgia, serif; font-weight: 600; font-size: 19px">How a review works</h2>
+          <ol style="margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 1.5; color: #4a4345">
+            <li>Read the text and tick off the checkpoints.</li><li>Press Ready. The question appears when you press Start.</li><li>Answer in your own words and point to the text.</li><li>Submit when every part has been discussed.</li>
+          </ol>
+        </section>
+      </aside>
+    </div>
+  </main>
+</div>
+</sc-if>
+<sc-if value="{{is.StudentReader}}" hint-placeholder-val="{{ false }}">
+<div style="min-height: 1500px; background: #fbf8f7; display: flex; flex-direction: column">
+  <header style="height: 64px; background: #fff; border-bottom: 1px solid #f0e6e5; display: flex; align-items: center; gap: 24px; padding: 0 24px; flex-wrap: wrap">
+    <a href="#" onClick="{{nav.StudentHome}}" style="display: flex; align-items: center; gap: 10px; text-decoration: none; color: #1e1b1c"><svg width="30" height="30" viewBox="0 0 48 48" role="img" aria-label="Bookwyrm logo"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f06d72"></stop><stop offset="1" stop-color="#d1424b"></stop></linearGradient></defs><rect width="48" height="48" rx="12" fill="url(#lg)"></rect><path d="M9 34c5-2 10-2 15 1 5-3 10-3 15-1V15c-5-2-10-2-15 1-5-3-10-3-15-1z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"></path><path d="M24 16v19" stroke="#fff" stroke-width="2"></path></svg><span style="font-family: 'Fraunces', Georgia, serif; font-size: 20px; font-weight: 600">Bookwyrm</span></a>
+    <nav aria-label="Main" style="display: flex; gap: 4px"><a href="#" onClick="{{nav.StudentHome}}" class="navlink" style="height: 36px; display: flex; align-items: center; padding: 0 14px; border-radius: 10px; font-size: 14px; text-decoration: none; background: #fdecec; color: #c93f48; font-weight: 600">My reading</a><a href="#" onClick="{{nav.StudentFeedback}}" class="navlink" style="height: 36px; display: flex; align-items: center; padding: 0 14px; border-radius: 10px; font-size: 14px; text-decoration: none; color: #4a4345; font-weight: 500">Feedback</a></nav>
+    <div style="margin-left: auto; display: flex; align-items: center; gap: 12px"><span style="width: 34px; height: 34px; font-size: 13px; border-radius: 50%; background: linear-gradient(135deg, #fde3e4, #f9c9cc); color: #b8333c; display: grid; place-items: center; font-weight: 700">MT</span><span style="font-size: 14px; font-weight: 600">Marcus Thompson</span><a href="#" onClick="{{nav.Main}}" class="btnl" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 0 14px; border: 1px solid #e9dedd; border-radius: 10px; background: #fff; color: #1e1b1c; font: inherit; font-size: 13px; font-weight: 600; text-decoration: none; cursor: pointer"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="flex: none"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"></path></svg>Sign out</a></div>
+  </header>
+  <div class="rise" style="flex: 1; display: flex; flex-wrap: wrap; gap: 32px; padding: 36px 32px 48px; box-sizing: border-box; max-width: 1280px; width: 100%; margin: 0 auto; align-items: flex-start">
+    <article style="flex: 999 1 560px; min-width: 0; max-width: 760px; display: flex; flex-direction: column; gap: 18px">
+      <a href="#" onClick="{{nav.StudentHome}}" style="font-size: 14px; font-weight: 500; text-decoration: none">Back to my reading</a>
+      <div style="display: flex; flex-direction: column; gap: 8px; padding-bottom: 20px; border-bottom: 1px solid #f0e6e5">
+        <h1 style="margin: 0; font-family: 'Fraunces', Georgia, serif; font-weight: 600; font-size: 40px; letter-spacing: -0.015em">The Tell-Tale Heart</h1>
+        <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap"><span style="font-size: 15px; color: #6a6264">Edgar Allan Poe, 1843</span><button type="button" onClick="{{s_StudentReader.bigger}}" class="btnl" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 0 14px; border: 1px solid #e9dedd; border-radius: 10px; background: #fff; color: #1e1b1c; font: inherit; font-size: 13px; font-weight: 600; text-decoration: none; cursor: pointer; margin-left: auto">Text size</button></div>
+      </div>
+<div style="display: grid; grid-template-columns: 36px 1fr; gap: 16px"><span style="font-size: 12px; color: #a39a9c; text-align: right; padding-top: 6px">1</span><p style="margin: 0; font-family: 'Fraunces', Georgia, serif; font-size: {{s_StudentReader.size}}; line-height: 1.75; color: #2a2526">TRUE!—nervous—very, very dreadfully nervous I had been and am; but why will you say that I am mad? The disease had sharpened my senses—not destroyed—not dulled them. Above all was the sense of hearing acute. I heard all things in the heaven and in the earth. I heard many things in hell. How, then, am I mad? Hearken! and observe how healthily—how calmly I can tell you the whole story.</p></div>
+<div style="display: grid; grid-template-columns: 36px 1fr; gap: 16px"><span style="font-size: 12px; color: #a39a9c; text-align: right; padding-top: 6px">2</span><p style="margin: 0; font-family: 'Fraunces', Georgia, serif; font-size: {{s_StudentReader.size}}; line-height: 1.75; color: #2a2526">It is impossible to say how first the idea entered my brain; but once conceived, it haunted me day and night. Object there was none. Passion there was none. I loved the old man. He had never wronged me. He had never given me insult. For his gold I had no desire. I think it was his eye! yes, it was this! He had the eye of a vulture—a pale blue eye, with a film over it. Whenever it fell upon me, my blood ran cold; and so by degrees—very gradually—I made up my mind to take the life of the old man, and thus rid myself of the eye forever.</p></div>
+<div style="display: grid; grid-template-columns: 36px 1fr; gap: 16px"><span style="font-size: 12px; color: #a39a9c; text-align: right; padding-top: 6px">3</span><p style="margin: 0; font-family: 'Fraunces', Georgia, serif; font-size: {{s_StudentReader.size}}; line-height: 1.75; color: #2a2526">Now this is the point. You fancy me mad. Madmen know nothing. But you should have seen me. You should have seen how wisely I proceeded—with what caution—with what foresight—with what dissimulation I went to work! I was never kinder to the old man than during the whole week before I killed him. And every night, about midnight, I turned the latch of his door and opened it—oh so gently!</p></div>
+<div style="display: grid; grid-template-columns: 36px 1fr; gap: 16px"><span style="font-size: 12px; color: #a39a9c; text-align: right; padding-top: 6px">4</span><p style="margin: 0; font-family: 'Fraunces', Georgia, serif; font-size: {{s_StudentReader.size}}; line-height: 1.75; color: #2a2526">And then, when I had made an opening sufficient for my head, I put in a dark lantern, all closed, closed, that no light shone out, and then I thrust in my head. Oh, you would have laughed to see how cunningly I thrust it in! I moved it slowly—very, very slowly, so that I might not disturb the old man&#x27;s sleep. It took me an hour to place my whole head within the opening so far that I could see him as he lay upon his bed. Ha! would a madman have been so wise as this?</p></div>
+<div style="display: grid; grid-template-columns: 36px 1fr; gap: 16px"><span style="font-size: 12px; color: #a39a9c; text-align: right; padding-top: 6px">5</span><p style="margin: 0; font-family: 'Fraunces', Georgia, serif; font-size: {{s_StudentReader.size}}; line-height: 1.75; color: #2a2526">The old man&#x27;s terror must have been extreme! It grew louder, I say, louder every moment!—do you mark me well? I have told you that I am nervous: so I am. And now at the dead hour of the night, amid the dreadful silence of that old house, so strange a noise as this excited me to uncontrollable terror.</p></div>
+<div style="display: grid; grid-template-columns: 36px 1fr; gap: 16px"><span style="font-size: 12px; color: #a39a9c; text-align: right; padding-top: 6px">6</span><p style="margin: 0; font-family: 'Fraunces', Georgia, serif; font-size: {{s_StudentReader.size}}; line-height: 1.75; color: #2a2526">The officers were satisfied. My manner had convinced them. I was singularly at ease. They sat, and while I answered cheerily, they chatted of familiar things. But, ere long, I felt myself getting pale and wished them gone. My head ached, and I fancied a ringing in my ears: but still they sat and still chatted. The ringing became more distinct.</p></div>
+<div style="display: grid; grid-template-columns: 36px 1fr; gap: 16px"><span style="font-size: 12px; color: #a39a9c; text-align: right; padding-top: 6px">7</span><p style="margin: 0; font-family: 'Fraunces', Georgia, serif; font-size: {{s_StudentReader.size}}; line-height: 1.75; color: #2a2526">It grew louder—louder—louder! And still the men chatted pleasantly, and smiled. Was it possible they heard not? Almighty God!—no, no! They heard!—they suspected!—they knew!—they were making a mockery of my horror! &quot;Villains!&quot; I shrieked, &quot;dissemble no more! I admit the deed!—tear up the planks!—here, here!—it is the beating of his hideous heart!&quot;</p></div>
+    </article>
+    <aside style="flex: 1 1 320px; display: flex; flex-direction: column; gap: 16px">
+      <section style="background: #fff; border: 1px solid #f0e6e5; box-shadow: 0 1px 2px rgba(40,20,22,.04), 0 16px 36px -22px rgba(40,20,22,.22); border-radius: 14px; padding: 22px; display: flex; flex-direction: column; gap: 14px">
+        <div style="display: flex; align-items: center; gap: 16px">
+          <svg width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="{{s_StudentReader.doneLabel}}"><circle cx="32" cy="32" r="27" fill="none" stroke="#f4ecec" stroke-width="7"></circle><circle cx="32" cy="32" r="27" fill="none" stroke="#e5525a" stroke-width="7" stroke-linecap="round" stroke-dasharray="169.6" stroke-dashoffset="{{s_StudentReader.ringOffset}}" transform="rotate(-90 32 32)" style="transition: stroke-dashoffset .5s ease"></circle></svg>
+          <div style="display: flex; flex-direction: column; gap: 2px"><span style="font-family: 'Fraunces', Georgia, serif; font-size: 22px; font-weight: 600">{{s_StudentReader.doneLabel}}</span><span style="font-size: 13px; color: #6a6264">required checkpoints done</span></div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 4px">
+          <sc-for list="{{s_StudentReader.checks}}" as="c" hint-placeholder-count="3">
+            <button type="button" role="checkbox" aria-checked="{{c.on}}" onClick="{{c.toggle}}" style="display: flex; gap: 12px; align-items: flex-start; padding: 10px 8px; border: 0; border-radius: 10px; background: transparent; font: inherit; font-size: 14px; line-height: 1.5; text-align: left; cursor: pointer; color: #1e1b1c"><span style="{{c.box}}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" aria-hidden="true" style="flex: none"><path d="M20 6 9 17l-5-5"></path></svg></span><span>{{c.text}}</span></button>
+          </sc-for>
+        </div>
+        <sc-if value="{{s_StudentReader.ready}}" hint-placeholder-val="{{ false }}"><a href="#" onClick="{{nav.StudentReview}}" class="btnp" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 18px; border: 0; border-radius: 10px; background: linear-gradient(180deg, #e4555c, #d1424b); color: #fff; box-shadow: 0 1px 0 rgba(255,255,255,.25) inset, 0 10px 20px -10px rgba(209,66,75,.7); font: inherit; font-size: 14px; font-weight: 600; text-decoration: none; cursor: pointer; height: 46px">I'm ready for my review</a></sc-if>
+        <sc-if value="{{s_StudentReader.notReady}}" hint-placeholder-val="{{ true }}"><span style="height: 46px; display: flex; align-items: center; justify-content: center; border-radius: 10px; background: #f7f0ef; color: #857c7e; font-size: 14px; font-weight: 600">Finish the required checkpoints first</span></sc-if>
+        <span style="font-size: 12px; color: #857c7e; text-align: center">10 minutes, one attempt, due Thursday, Dec 11</span>
+      </section>
+      <section style="background: #faf5f4; border: 1px solid #f0e6e5; border-radius: 14px; padding: 22px; display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font-family: 'Fraunces', Georgia, serif; font-weight: 600; font-size: 19px">Study terms</h2>
+        <div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 600">Unreliable narrator</span><span style="font-size: 13px; color: #6a6264">A storyteller whose account we can't fully trust.</span></div>
+        <div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 600">Pacing</span><span style="font-size: 13px; color: #6a6264">How fast or slow events seem to unfold.</span></div>
+        <div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 600">Repetition</span><span style="font-size: 13px; color: #6a6264">Repeating words or phrases for effect.</span></div>
+      </section>
+    </aside>
+  </div>
+</div>
+</sc-if>
+<sc-if value="{{is.StudentReview}}" hint-placeholder-val="{{ false }}">
+<div style="min-height: 900px; background: #fbf8f7; display: flex; flex-direction: column">
+  <header style="height: 64px; background: #fff; border-bottom: 1px solid #f0e6e5; display: flex; align-items: center; gap: 24px; padding: 0 24px; flex-wrap: wrap">
+    <a href="#" onClick="{{nav.StudentHome}}" style="display: flex; align-items: center; gap: 10px; text-decoration: none; color: #1e1b1c"><svg width="30" height="30" viewBox="0 0 48 48" role="img" aria-label="Bookwyrm logo"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f06d72"></stop><stop offset="1" stop-color="#d1424b"></stop></linearGradient></defs><rect width="48" height="48" rx="12" fill="url(#lg)"></rect><path d="M9 34c5-2 10-2 15 1 5-3 10-3 15-1V15c-5-2-10-2-15 1-5-3-10-3-15-1z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"></path><path d="M24 16v19" stroke="#fff" stroke-width="2"></path></svg><span style="font-family: 'Fraunces', Georgia, serif; font-size: 20px; font-weight: 600">Bookwyrm</span></a>
+    <nav aria-label="Main" style="display: flex; gap: 4px"><a href="#" onClick="{{nav.StudentHome}}" class="navlink" style="height: 36px; display: flex; align-items: center; padding: 0 14px; border-radius: 10px; font-size: 14px; text-decoration: none; background: #fdecec; color: #c93f48; font-weight: 600">My reading</a><a href="#" onClick="{{nav.StudentFeedback}}" class="navlink" style="height: 36px; display: flex; align-items: center; padding: 0 14px; border-radius: 10px; font-size: 14px; text-decoration: none; color: #4a4345; font-weight: 500">Feedback</a></nav>
+    <div style="margin-left: auto; display: flex; align-items: center; gap: 12px"><span style="width: 34px; height: 34px; font-size: 13px; border-radius: 50%; background: linear-gradient(135deg, #fde3e4, #f9c9cc); color: #b8333c; display: grid; place-items: center; font-weight: 700">MT</span><span style="font-size: 14px; font-weight: 600">Marcus Thompson</span><a href="#" onClick="{{nav.Main}}" class="btnl" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 0 14px; border: 1px solid #e9dedd; border-radius: 10px; background: #fff; color: #1e1b1c; font: inherit; font-size: 13px; font-weight: 600; text-decoration: none; cursor: pointer"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="flex: none"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"></path></svg>Sign out</a></div>
+  </header>
+  <div class="rise" style="flex: 1; display: flex; flex-wrap: wrap; gap: 24px; padding: 24px 32px 32px; box-sizing: border-box; max-width: 1360px; width: 100%; margin: 0 auto">
+    <section aria-label="Conversation" style="flex: 999 1 560px; min-width: 0; background: #fff; border: 1px solid #f0e6e5; box-shadow: 0 1px 2px rgba(40,20,22,.04), 0 16px 36px -22px rgba(40,20,22,.22); border-radius: 14px; display: flex; flex-direction: column">
+      <div style="padding: 16px 24px; border-bottom: 1px solid #f2ebea; display: flex; align-items: center; gap: 12px; flex-wrap: wrap">
+        <h1 style="margin: 0; font-family: 'Fraunces', Georgia, serif; font-weight: 600; font-size: 21px">The Tell-Tale Heart</h1>
+        <span style="height: 24px; padding: 0 10px; display: inline-flex; align-items: center; border-radius: 999px; background: #fdecec; color: #b8333c; font-size: 12px; font-weight: 600">Graded review</span>
+        <span style="margin-left: auto; font-size: 13px; color: #857c7e">Saved after every answer</span>
+      </div>
+      <div style="flex: 1; min-height: 460px; padding: 24px; display: flex; flex-direction: column; gap: 18px">
+        <sc-for list="{{s_StudentReview.msgs}}" as="m" hint-placeholder-count="3">
+          <sc-if value="{{m.ai}}" hint-placeholder-val="{{ true }}">
+            <div class="rise" style="display: flex; gap: 12px; max-width: 80%"><span style="width: 32px; height: 32px; border-radius: 50%; border: 1px solid #f0e6e5; display: grid; place-items: center; flex: none; background: #fff"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path d="M9 34c5-2 10-2 15 1 5-3 10-3 15-1V15c-5-2-10-2-15 1-5-3-10-3-15-1z" fill="none" stroke="#d1424b" stroke-width="3" stroke-linejoin="round"></path></svg></span><div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; color: #857c7e">{{m.tag}}</span><p style="margin: 0; padding: 14px 16px; background: #faf5f4; border: 1px solid #f2ebea; border-radius: 4px 14px 14px 14px; font-size: 15px; line-height: 1.6">{{m.text}}</p></div></div>
+          </sc-if>
+          <sc-if value="{{m.me}}" hint-placeholder-val="{{ false }}">
+            <div class="rise" style="display: flex; gap: 12px; max-width: 80%; margin-left: auto; flex-direction: row-reverse"><span style="width: 32px; height: 32px; flex: none; font-size: 11px; border-radius: 50%; background: linear-gradient(135deg, #fde3e4, #f9c9cc); color: #b8333c; display: grid; place-items: center; font-weight: 700">MT</span><p style="margin: 0; padding: 14px 16px; background: linear-gradient(180deg, #fff5f5, #fdecec); border: 1px solid #f6d4d6; border-radius: 14px 4px 14px 14px; font-size: 15px; line-height: 1.6">{{m.text}}</p></div>
+          </sc-if>
+        </sc-for>
+        <sc-if value="{{s_StudentReview.thinking}}" hint-placeholder-val="{{ false }}"><div style="display: flex; gap: 12px; align-items: center; color: #857c7e; font-size: 14px"><span style="width: 32px; height: 32px; border-radius: 50%; border: 1px solid #f0e6e5; display: grid; place-items: center; flex: none; background: #fff"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path d="M9 34c5-2 10-2 15 1 5-3 10-3 15-1V15c-5-2-10-2-15 1-5-3-10-3-15-1z" fill="none" stroke="#d1424b" stroke-width="3" stroke-linejoin="round"></path></svg></span>Bookwyrm is reading your answer…</div></sc-if>
+        <sc-if value="{{s_StudentReview.allDone}}" hint-placeholder-val="{{ false }}"><div style="align-self: center; padding: 12px 16px; border-radius: 12px; background: #fff5f5; border: 1px solid #f6d4d6; color: #b8333c; font-size: 14px; font-weight: 500">Every part of the reading has been discussed. You can submit when you're ready.</div></sc-if>
+      </div>
+      <form style="margin: 0; padding: 16px 24px 20px; border-top: 1px solid #f2ebea; display: flex; flex-direction: column; gap: 8px">
+        <label for="answer" style="font-size: 13px; font-weight: 600">Your answer</label>
+        <div style="display: flex; gap: 10px; align-items: flex-end">
+          <textarea id="answer" rows="2" value="{{s_StudentReview.draft}}" onChange="{{s_StudentReview.onDraft}}" onKeyDown="{{s_StudentReview.onKey}}" placeholder="Answer in your own words. Point to a moment in the text." style="flex: 1; resize: none; padding: 12px 14px; border: 1px solid #e9dedd; border-radius: 12px; font: inherit; font-size: 15px; line-height: 1.5"></textarea>
+          <button type="button" onClick="{{s_StudentReview.send}}" class="btnp" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 18px; border: 0; border-radius: 10px; background: linear-gradient(180deg, #e4555c, #d1424b); color: #fff; box-shadow: 0 1px 0 rgba(255,255,255,.25) inset, 0 10px 20px -10px rgba(209,66,75,.7); font: inherit; font-size: 14px; font-weight: 600; text-decoration: none; cursor: pointer; height: 48px; padding: 0 22px">Send</button>
+        </div>
+        <span style="font-size: 12px; color: #857c7e">Press Enter to send. Pasting is turned off for graded reviews.</span>
+      </form>
+    </section>
+    <aside style="flex: 1 1 280px; display: flex; flex-direction: column; gap: 16px">
+      <section aria-label="Time remaining" style="background: #fff; border: 1px solid #f0e6e5; box-shadow: 0 1px 2px rgba(40,20,22,.04), 0 16px 36px -22px rgba(40,20,22,.22); border-radius: 14px; padding: 22px; display: flex; align-items: center; gap: 18px">
+        <svg width="76" height="76" viewBox="0 0 76 76" aria-hidden="true"><circle cx="38" cy="38" r="32" fill="none" stroke="#f4ecec" stroke-width="7"></circle><circle cx="38" cy="38" r="32" fill="none" stroke="{{s_StudentReview.timerColor}}" stroke-width="7" stroke-linecap="round" stroke-dasharray="201" stroke-dashoffset="{{s_StudentReview.timerOffset}}" transform="rotate(-90 38 38)" style="transition: stroke-dashoffset 1s linear"></circle></svg>
+        <div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 13px; color: #6a6264">Time remaining</span><span aria-live="polite" style="font-family: 'Fraunces', Georgia, serif; font-size: 32px; font-weight: 600; font-variant-numeric: tabular-nums">{{s_StudentReview.clock}}</span><span style="font-size: 12px; color: #857c7e">of 10 minutes</span></div>
+      </section>
+      <section style="background: #fff; border: 1px solid #f0e6e5; box-shadow: 0 1px 2px rgba(40,20,22,.04), 0 16px 36px -22px rgba(40,20,22,.22); border-radius: 14px; padding: 22px; display: flex; flex-direction: column; gap: 14px">
+        <div style="display: flex; justify-content: space-between; align-items: baseline"><h2 style="margin: 0; font-size: 15px; font-weight: 600">Parts discussed</h2><span style="font-size: 14px; font-weight: 700">{{s_StudentReview.partsLabel}}</span></div>
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px"><sc-for list="{{s_StudentReview.bars}}" as="b" hint-placeholder-count="3"><span style="{{b.style}}"></span></sc-for></div>
+        <p style="margin: 0; font-size: 13px; line-height: 1.5; color: #6a6264">Submit unlocks once every part of the reading has come up.</p>
+        <sc-if value="{{s_StudentReview.allDone}}" hint-placeholder-val="{{ false }}"><a href="#" onClick="{{nav.StudentFeedback}}" class="btnp" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 18px; border: 0; border-radius: 10px; background: linear-gradient(180deg, #e4555c, #d1424b); color: #fff; box-shadow: 0 1px 0 rgba(255,255,255,.25) inset, 0 10px 20px -10px rgba(209,66,75,.7); font: inherit; font-size: 14px; font-weight: 600; text-decoration: none; cursor: pointer; height: 44px">Submit review</a></sc-if>
+        <sc-if value="{{s_StudentReview.notDone}}" hint-placeholder-val="{{ true }}"><span style="height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 10px; background: #f7f0ef; color: #857c7e; font-size: 14px; font-weight: 600">Submit review</span></sc-if>
+      </section>
+      <section style="background: #faf5f4; border: 1px solid #f0e6e5; border-radius: 14px; padding: 22px; display: flex; flex-direction: column; gap: 10px">
+        <h2 style="margin: 0; font-size: 15px; font-weight: 600">Tips</h2>
+        <p style="margin: 0; font-size: 14px; line-height: 1.55; color: #4a4345">Name a moment in the text and explain why it matters. Starting with &ldquo;I think&hellip; because in paragraph&hellip;&rdquo; works well.</p>
+        <a href="#" onClick="{{nav.StudentReader}}" style="font-size: 14px; font-weight: 600; text-decoration: none">Look back at the reading</a>
+      </section>
+    </aside>
+  </div>
+</div>
+</sc-if>
+<sc-if value="{{is.StudentFeedback}}" hint-placeholder-val="{{ false }}">
+<div style="min-height: 900px; background: #fbf8f7; display: flex; flex-direction: column">
+  <header style="height: 64px; background: #fff; border-bottom: 1px solid #f0e6e5; display: flex; align-items: center; gap: 24px; padding: 0 24px; flex-wrap: wrap">
+    <a href="#" onClick="{{nav.StudentHome}}" style="display: flex; align-items: center; gap: 10px; text-decoration: none; color: #1e1b1c"><svg width="30" height="30" viewBox="0 0 48 48" role="img" aria-label="Bookwyrm logo"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f06d72"></stop><stop offset="1" stop-color="#d1424b"></stop></linearGradient></defs><rect width="48" height="48" rx="12" fill="url(#lg)"></rect><path d="M9 34c5-2 10-2 15 1 5-3 10-3 15-1V15c-5-2-10-2-15 1-5-3-10-3-15-1z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"></path><path d="M24 16v19" stroke="#fff" stroke-width="2"></path></svg><span style="font-family: 'Fraunces', Georgia, serif; font-size: 20px; font-weight: 600">Bookwyrm</span></a>
+    <nav aria-label="Main" style="display: flex; gap: 4px"><a href="#" onClick="{{nav.StudentHome}}" class="navlink" style="height: 36px; display: flex; align-items: center; padding: 0 14px; border-radius: 10px; font-size: 14px; text-decoration: none; color: #4a4345; font-weight: 500">My reading</a><a href="#" onClick="{{nav.StudentFeedback}}" class="navlink" style="height: 36px; display: flex; align-items: center; padding: 0 14px; border-radius: 10px; font-size: 14px; text-decoration: none; background: #fdecec; color: #c93f48; font-weight: 600">Feedback</a></nav>
+    <div style="margin-left: auto; display: flex; align-items: center; gap: 12px"><span style="width: 34px; height: 34px; font-size: 13px; border-radius: 50%; background: linear-gradient(135deg, #fde3e4, #f9c9cc); color: #b8333c; display: grid; place-items: center; font-weight: 700">MT</span><span style="font-size: 14px; font-weight: 600">Marcus Thompson</span><a href="#" onClick="{{nav.Main}}" class="btnl" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 0 14px; border: 1px solid #e9dedd; border-radius: 10px; background: #fff; color: #1e1b1c; font: inherit; font-size: 13px; font-weight: 600; text-decoration: none; cursor: pointer"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="flex: none"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"></path></svg>Sign out</a></div>
+  </header>
+
+  <main class="rise" style="flex: 1; padding: 32px 32px 48px; box-sizing: border-box; max-width: 1200px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 24px">
+    <div style="display: flex; flex-direction: column; gap: 6px">
+      <span style="font-size: 13px; color: #857c7e">Graded review, approved by Ms. Smith on December 4</span>
+      <h1 style="margin: 0; font-family: 'Fraunces', Georgia, serif; font-weight: 600; font-size: 34px; letter-spacing: -0.01em">Your feedback on The Tell-Tale Heart</h1>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+      <aside style="flex: 1 1 260px; display: flex; flex-direction: column; gap: 16px">
+        <section style="background: #fff; border: 1px solid #f0e6e5; box-shadow: 0 1px 2px rgba(40,20,22,.04), 0 16px 36px -22px rgba(40,20,22,.22); border-top: 3px solid #e5525a; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; align-items: center; gap: 4px">
+          <span style="font-size: 13px; color: #6a6264">Overall grade</span>
+          <span style="font-family: 'Fraunces', Georgia, serif; font-size: 72px; font-weight: 600; line-height: 1.05; color: #d1424b">A−</span>
+          <span style="font-size: 13px; color: #857c7e">3.70 of 4</span>
+        </section>
+        <section style="background: #fff; border: 1px solid #f0e6e5; box-shadow: 0 1px 2px rgba(40,20,22,.04), 0 16px 36px -22px rgba(40,20,22,.22); border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+          <div style="display: flex; flex-direction: column; gap: 6px"><div style="display: flex; justify-content: space-between; font-size: 13px"><span>Outcome 1</span><span style="font-weight: 600">Advanced</span></div><div style="height: 6px; border-radius: 3px; background: #f4ecec"><div style="width: 100%; height: 100%; border-radius: 3px; background: #d1424b"></div></div></div>
+          <div style="display: flex; flex-direction: column; gap: 6px"><div style="display: flex; justify-content: space-between; font-size: 13px"><span>Outcome 2</span><span style="font-weight: 600">Proficient</span></div><div style="height: 6px; border-radius: 3px; background: #f4ecec"><div style="width: 75%; height: 100%; border-radius: 3px; background: #d1424b"></div></div></div>
+          <div style="display: flex; flex-direction: column; gap: 6px"><div style="display: flex; justify-content: space-between; font-size: 13px"><span>Outcome 3</span><span style="font-weight: 600">Advanced</span></div><div style="height: 6px; border-radius: 3px; background: #f4ecec"><div style="width: 100%; height: 100%; border-radius: 3px; background: #d1424b"></div></div></div>
+        </section>
+      </aside>
+
+      <div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+        <section style="background: #fff; border: 1px solid #f0e6e5; box-shadow: 0 1px 2px rgba(40,20,22,.04), 0 16px 36px -22px rgba(40,20,22,.22); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+          <div style="display: flex; align-items: flex-start; gap: 16px"><div style="flex: 1; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 12px; color: #857c7e">Outcome 1</span><h2 style="margin: 0; font-size: 16px; font-weight: 600; line-height: 1.45">Explain how the narrator's claims of sanity are undercut by his own actions</h2></div><span style="height: 26px; padding: 0 10px; display: inline-flex; align-items: center; border-radius: 4px; background: #fdecec; color: #d1424b; font-size: 13px; font-weight: 600">Advanced</span></div>
+          <p style="margin: 0; font-size: 15px; line-height: 1.6; color: #4a4345">You connected what the narrator says about himself to a specific action in the text and explained why the two don't match.</p>
+          <div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 13px; font-weight: 500">What you said</span><div style="padding: 10px 12px; background: #faf5f4; border-left: 3px solid #d1424b; font-family: 'Fraunces', Georgia, serif; font-size: 15px; line-height: 1.5">&ldquo;he spends a whole hour putting his head into the old man's room, which is obsessive, not calm&rdquo;</div></div>
+        </section>
+        <section style="background: #fff; border: 1px solid #f0e6e5; box-shadow: 0 1px 2px rgba(40,20,22,.04), 0 16px 36px -22px rgba(40,20,22,.22); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+          <div style="display: flex; align-items: flex-start; gap: 16px"><div style="flex: 1; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 12px; color: #857c7e">Outcome 2</span><h2 style="margin: 0; font-size: 16px; font-weight: 600; line-height: 1.45">Analyze how Poe uses repetition and pacing to build suspense</h2></div><span style="height: 26px; padding: 0 10px; display: inline-flex; align-items: center; border-radius: 4px; background: #eaf2fc; color: #1f5fa8; font-size: 13px; font-weight: 600">Proficient</span></div>
+          <p style="margin: 0; font-size: 15px; line-height: 1.6; color: #4a4345">You named the effect of the repetition on the reader. To reach Advanced, connect it to another moment, such as the heartbeat growing louder at the end.</p>
+          <div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 13px; font-weight: 500">What you said</span><div style="padding: 10px 12px; background: #faf5f4; border-left: 3px solid #d1424b; font-family: 'Fraunces', Georgia, serif; font-size: 15px; line-height: 1.5">&ldquo;The repeated words slow everything down, so I wait with him and the suspense builds.&rdquo;</div></div>
+          <div style="display: flex; gap: 10px; padding: 12px 14px; background: #faf5f4; border: 1px solid #f2ebea; border-radius: 10px; font-size: 14px; line-height: 1.55"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#d1424b" stroke-width="2" aria-hidden="true" style="flex: none; margin-top: 2px"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg><span><strong style="font-weight: 600">Ms. Smith:</strong> Good start. Try tracing the word &ldquo;louder&rdquo; in the final paragraph.</span></div>
+          <a href="#" onClick="{{nav.StudentReader}}" class="btnl" style="align-self: flex-start; height: 34px; display: inline-flex; align-items: center; gap: 8px; padding: 0 14px; border: 1px solid #e9dedd; border-radius: 10px; color: #1e1b1c; font-size: 13px; font-weight: 500; text-decoration: none"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"></path></svg>Reread paragraph 7</a>
+        </section>
+        <section style="background: #fff; border: 1px solid #f0e6e5; box-shadow: 0 1px 2px rgba(40,20,22,.04), 0 16px 36px -22px rgba(40,20,22,.22); border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+          <div style="display: flex; align-items: flex-start; gap: 16px"><div style="flex: 1; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 12px; color: #857c7e">Outcome 3</span><h2 style="margin: 0; font-size: 16px; font-weight: 600; line-height: 1.45">Evaluate whether the narrator is reliable, using evidence from the text</h2></div><span style="height: 26px; padding: 0 10px; display: inline-flex; align-items: center; border-radius: 4px; background: #fdecec; color: #d1424b; font-size: 13px; font-weight: 600">Advanced</span></div>
+          <p style="margin: 0; font-size: 15px; line-height: 1.6; color: #4a4345">You took a clear position and backed it with the narrator's behavior at the end of the story.</p>
+          <div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 13px; font-weight: 500">What you said</span><div style="padding: 10px 12px; background: #faf5f4; border-left: 3px solid #d1424b; font-family: 'Fraunces', Georgia, serif; font-size: 15px; line-height: 1.5">&ldquo;his panic at the end shows he is not a reliable narrator&rdquo;</div></div>
+        </section>
+      </div>
+    </div>
+  </main>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    this.state = { route: 'Main', Main: { role: 'student', mode: 'in', resetSent: false }, TeacherOverview: {}, ClassDetail: { tab: 'assign', aloud: [true, false, false, false], sort: 'name' }, Gradebook: { klass: 0, sort: 'name', exported: false }, TeacherGrading: { levels: [4, 3, 4], approved: false, reset: false }, TeacherAlerts: {}, AuditTrail: {}, StudentHome: { code: '', joined: false }, StudentReader: { done: [false, false, false], size: 19 }, StudentReview: { left: 600, draft: '', thinking: false, parts: 1, msgs: [
+      { ai: true, tag: 'Bookwyrm, paragraph 1', text: 'The narrator opens by insisting, “why will you say that I am mad?” What is he trying to convince you of, and what in his own words makes you doubt it?' }] }, StudentFeedback: {} };
+  }
+  componentDidMount() {
+    this.timer = setInterval(() => {
+      if (this.state.route === 'StudentReview') this.setState((a) => ({ StudentReview: { ...a.StudentReview, left: Math.max(0, a.StudentReview.left - 1) } }));
+    }, 1000);
+  }
+  componentWillUnmount() { clearInterval(this.timer); clearTimeout(this._reply); }
+  mk(k) {
+    return (p) => this.setState((all) => { const cur = all[k]; const patch = typeof p === 'function' ? p(cur) : p; return { [k]: { ...cur, ...patch } }; });
+  }
+  go(e, r) {
+    if (e && e.preventDefault) e.preventDefault();
+    this.setState({ route: r });
+    try { window.scrollTo({ top: 0 }); } catch (x) {}
+  }
+  vals_Main() {
+    const S = this.state.Main;
+    const set = this.mk('Main');
+
+    const role = S.role;
+    const roles = [['student', 'Student'], ['teacher', 'Teacher'], ['other', 'Parent or other']].map(([id, label]) => ({
+      label, on: role === id ? 'true' : 'false',
+      pick: () => set({ role: id }),
+      style: 'height: 38px; border: 0; border-radius: 9px; font: inherit; font-size: 14px; cursor: pointer; transition: all .18s; ' + (role === id ? 'background: #fff; color: #c93f48; font-weight: 700; box-shadow: 0 1px 2px rgba(40,20,22,.08), 0 6px 14px -8px rgba(209,66,75,.45)' : 'background: transparent; color: #6a6264; font-weight: 500')
+    }));
+    const up = S.mode === 'up';
+    return { roles, isOther: role === 'other', showForm: role !== 'other', emailLabel: role === 'teacher' ? 'School email' : 'Email',
+      signInHref: role === 'teacher' ? 'TeacherOverview.dc.html' : 'StudentHome.dc.html', signUp: up, resetSent: S.resetSent && !up,
+      heading: up ? 'Create your account' : 'Welcome back', submitLabel: up ? 'Create account' : 'Sign in',
+      switchText: up ? 'Already have an account?' : 'New to Bookwyrm?', switchLink: up ? 'Sign in' : 'Create an account',
+      toggleMode: () => set({ mode: up ? 'in' : 'up', resetSent: false }), forgot: () => set({ resetSent: true }) };
+  
+  }
+  vals_TeacherOverview() {
+    const S = this.state.TeacherOverview;
+    const set = this.mk('TeacherOverview');
+ return {}; 
+  }
+  vals_ClassDetail() {
+    const S = this.state.ClassDetail;
+    const set = this.mk('ClassDetail');
+
+    const s = S;
+    const tabs = [['assign', 'Assignments'], ['roster', 'Roster'], ['grades', 'Gradebook']].map(([id, label]) => ({ label, on: s.tab === id ? 'true' : 'false', pick: () => set({ tab: id }),
+      style: 'height: 42px; padding: 0 16px; border: 0; background: transparent; font: inherit; font-size: 14px; cursor: pointer; margin-bottom: -1px; ' + (s.tab === id ? 'color: #c93f48; font-weight: 700; border-bottom: 2px solid #e5525a' : 'color: #6a6264; font-weight: 500; border-bottom: 2px solid transparent') }));
+    const people = [['Ana Rivera', 'AR', '1.5x'], ['Marcus Thompson', 'MT', 'Standard'], ['Priya Shah', 'PS', 'Standard'], ['Diego Morales', 'DM', '2x']];
+    const roster = people.map(([name, ini, time], i) => ({ name, ini, time, on: s.aloud[i] ? 'true' : 'false',
+      toggle: () => { const n = s.aloud.slice(); n[i] = !n[i]; set({ aloud: n }); },
+      track: 'position: relative; width: 40px; height: 22px; border: 0; border-radius: 11px; cursor: pointer; transition: background .2s; background: ' + (s.aloud[i] ? 'linear-gradient(180deg, #e4555c, #d1424b)' : '#e6dbda'),
+      knob: 'position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .2s; transform: translateX(' + (s.aloud[i] ? 18 : 0) + 'px)' }));
+    let rows = [['Ana Rivera', 'No', '', 0, 4], ['Diego Morales', 'No', '', 0, 3], ['Marcus Thompson', 'Yes', 'A−', 3.7, 1], ['Priya Shah', 'Yes', 'B+', 3.3, 2]];
+    if (s.sort === 'name') rows.sort((a, b) => a[0].localeCompare(b[0]));
+    if (s.sort === 'grade') rows.sort((a, b) => b[3] - a[3]);
+    if (s.sort === 'newest') rows.sort((a, b) => a[4] - b[4]);
+    const sorts = [['name', 'Name'], ['grade', 'Grade'], ['newest', 'Newest']].map(([id, label]) => ({ label, pick: () => set({ sort: id }),
+      style: 'height: 32px; padding: 0 14px; border-radius: 999px; font: inherit; font-size: 13px; cursor: pointer; transition: all .18s; ' + (s.sort === id ? 'background: #fdecec; color: #b8333c; border: 1px solid #f6d4d6; font-weight: 700' : 'background: #fff; color: #4a4345; border: 1px solid #e9dedd; font-weight: 500') }));
+    return { tabs, roster, sorts, grades: rows.map((r) => ({ name: r[0], done: r[1], grade: r[2] || '—' })),
+      showAssign: s.tab === 'assign', showRoster: s.tab === 'roster', showGrades: s.tab === 'grades' };
+  
+  }
+  vals_Gradebook() {
+    const S = this.state.Gradebook;
+    const set = this.mk('Gradebook');
+
+    const s = S;
+    const data = [
+      [['Marcus Thompson', 'MT', 'Yes', 'The Tell-Tale Heart', 'Graded', 'A−', 3.7, 'Awaiting approval', 'Dec 4', 1],
+       ['Priya Shah', 'PS', 'Yes', 'The Tell-Tale Heart', 'Graded', 'B+', 3.3, 'Approved', 'Dec 3', 2],
+       ['Ana Rivera', 'AR', 'No', 'The Tell-Tale Heart', 'Graded', '—', 0, 'Not started', '—', 9],
+       ['Diego Morales', 'DM', 'No', 'The Tell-Tale Heart', 'Graded', '—', 0, 'In progress', '—', 8],
+       ['Marcus Thompson', 'MT', 'Yes', 'The Lottery', 'Practice', 'B', 3.0, 'Feedback released', 'Dec 2', 3],
+       ['Priya Shah', 'PS', 'Yes', 'The Lottery', 'Practice', 'A', 3.8, 'Feedback released', 'Dec 1', 4]],
+      [['Jordan Lee', 'JL', 'Yes', 'The Lottery', 'Graded', 'A', 3.9, 'Approved', 'Dec 3', 1],
+       ['Sofia Ramos', 'SR', 'Yes', 'The Lottery', 'Graded', 'B−', 2.8, 'Approved', 'Dec 2', 2],
+       ['Ethan Clarke', 'EC', 'No', 'The Lottery', 'Graded', '—', 0, 'Not started', '—', 9]],
+      [['Maya Johnson', 'MJ', 'Yes', 'Gettysburg Address', 'Graded', 'A−', 3.6, 'Approved', 'Dec 3', 1],
+       ['Liam Carter', 'LC', 'Yes', 'Gettysburg Address', 'Graded', 'C+', 2.5, 'Approved', 'Dec 2', 2],
+       ['Noah Patel', 'NP', 'Yes', 'Gettysburg Address', 'Practice', 'B', 3.0, 'Feedback released', 'Dec 1', 3]]];
+    const names = ['English 10, Period 2', 'English 10 Honors, Period 4', 'U.S. History, Period 6'];
+    let rows = data[s.klass].slice();
+    const by = {
+      name: (a, b) => a[0].localeCompare(b[0]), assignment: (a, b) => a[3].localeCompare(b[3]), grade: (a, b) => b[6] - a[6],
+      completion: (a, b) => (a[2] === b[2] ? a[0].localeCompare(b[0]) : a[2] === 'Yes' ? -1 : 1), newest: (a, b) => a[9] - b[9], oldest: (a, b) => b[9] - a[9] };
+    rows.sort(by[s.sort]);
+    const tone = { 'Approved': ['#fdecec', '#b8333c'], 'Awaiting approval': ['#eaf2fc', '#1f5fa8'], 'Feedback released': ['#fdecec', '#b8333c'], 'In progress': ['#fcf4e6', '#8a5300'], 'Not started': ['#f7f0ef', '#6a6264'] };
+    const pill = (on) => 'height: 34px; padding: 0 14px; border-radius: 999px; font: inherit; font-size: 13px; cursor: pointer; transition: all .18s; ' + (on ? 'background: #fdecec; color: #b8333c; border: 1px solid #f6d4d6; font-weight: 700' : 'background: #fff; color: #4a4345; border: 1px solid #e9dedd; font-weight: 500');
+    return {
+      classes: names.map((label, i) => ({ label, on: s.klass === i ? 'true' : 'false', pick: () => set({ klass: i, exported: false }),
+        style: 'height: 38px; padding: 0 16px; border-radius: 10px; font: inherit; font-size: 14px; cursor: pointer; transition: all .18s; ' + (s.klass === i ? 'background: linear-gradient(180deg, #e4555c, #d1424b); color: #fff; border: 0; font-weight: 600; box-shadow: 0 10px 20px -12px rgba(209,66,75,.7)' : 'background: #fff; color: #4a4345; border: 1px solid #e9dedd; font-weight: 500') })),
+      sorts: [['name', 'Name'], ['assignment', 'Assignment'], ['grade', 'Grade'], ['completion', 'Completion'], ['newest', 'Newest'], ['oldest', 'Oldest']].map(([id, label]) => ({ label, on: s.sort === id ? 'true' : 'false', pick: () => set({ sort: id }), style: pill(s.sort === id) })),
+      rows: rows.map((r) => ({ name: r[0], ini: r[1], done: r[2], assignment: r[3], mode: r[4] === 'Practice' ? 'Practice, not counted' : 'Graded', grade: r[5], status: r[7], date: r[8], review: r[7] === 'Awaiting approval',
+        badge: 'height: 24px; padding: 0 10px; display: inline-flex; align-items: center; border-radius: 999px; font-size: 12px; font-weight: 600; background: ' + tone[r[7]][0] + '; color: ' + tone[r[7]][1] })),
+      exported: s.exported, exportMsg: 'gradebook.csv is ready: ' + names[s.klass] + ', ' + rows.length + ' rows, columns Student, Completed, Assignment and Grade.',
+      exportCsv: () => set({ exported: true })
+    };
+  
+  }
+  vals_TeacherGrading() {
+    const S = this.state.TeacherGrading;
+    const set = this.mk('TeacherGrading');
+
+    const names = ['Not yet', 'Developing', 'Proficient', 'Advanced'];
+    const base = [
+      { bloom: 'Understand', w: 0.3, ai: 4, text: "Explain how the narrator's claims of sanity are undercut by his own actions.", quote: "he spends a whole hour putting his head into the old man's room" },
+      { bloom: 'Analyze', w: 0.4, ai: 3, text: 'Analyze how Poe uses repetition and pacing to build suspense.', quote: 'The repeated words slow everything down, so I wait with him and the suspense builds' },
+      { bloom: 'Evaluate', w: 0.3, ai: 4, text: 'Evaluate whether the narrator is reliable, using evidence from the text.', quote: 'his panic at the end shows he is not a reliable narrator' },
+    ];
+    const lv = S.levels;
+    const outcomes = base.map((o, i) => ({
+      ...o, n: i + 1,
+      aiNote: lv[i] === o.ai ? 'Suggested by Bookwyrm: ' + names[o.ai - 1] : 'Changed from the suggested ' + names[o.ai - 1] + '. Recorded in the audit trail.',
+      levels: names.map((name, j) => ({
+        name, on: lv[i] === j + 1 ? 'true' : 'false',
+        pick: () => { const next = lv.slice(); next[i] = j + 1; set({ levels: next }); },
+        style: 'height: 36px; border-radius: 10px; font: inherit; font-size: 12px; cursor: pointer; ' + (lv[i] === j + 1 ? 'background: #d1424b; color: #fff; border: 1px solid #d1424b; font-weight: 600' : 'background: #fff; color: #4a4345; border: 1px solid #e9dedd; font-weight: 500')
+      }))
+    }));
+    const avg = base.reduce((s, o, i) => s + o.w * lv[i], 0);
+    const cuts = [[3.75, 'A'], [3.5, 'A−'], [3.25, 'B+'], [3, 'B'], [2.75, 'B−'], [2.5, 'C+'], [2.25, 'C'], [2, 'C−'], [1.5, 'D'], [0, 'F']];
+    return { outcomes, avg: avg.toFixed(2), letter: cuts.find(([c]) => avg >= c)[1], approved: S.approved, notApproved: !S.approved,
+      approve: () => set({ approved: true }), reset: () => set({ reset: true }), resetLabel: S.reset ? 'New attempt allowed' : 'Allow another attempt' };
+  
+  }
+  vals_TeacherAlerts() {
+    const S = this.state.TeacherAlerts;
+    const set = this.mk('TeacherAlerts');
+ return {}; 
+  }
+  vals_AuditTrail() {
+    const S = this.state.AuditTrail;
+    const set = this.mk('AuditTrail');
+ return {}; 
+  }
+  vals_StudentHome() {
+    const S = this.state.StudentHome;
+    const set = this.mk('StudentHome');
+
+    const code = S.code;
+    return {
+      code, joined: S.joined,
+      joinMsg: code.length === 6 ? 'Request sent. If the code is right, the class appears here in a moment.' : 'That code needs six characters. Check it with your teacher.',
+      onCode: (e) => set({ code: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6), joined: false }),
+      join: () => set({ joined: true })
+    };
+  
+  }
+  vals_StudentReader() {
+    const S = this.state.StudentReader;
+    const set = this.mk('StudentReader');
+
+    const items = [['Who is telling the story, and what does he want you to believe?', true], ['Find two places where the pace speeds up.', true], ['What sound haunts the narrator at the end? (optional)', false]];
+    const d = S.done;
+    const req = items.filter((x) => x[1]).length;
+    const doneReq = items.filter((x, i) => x[1] && d[i]).length;
+    const checks = items.map(([text], i) => ({
+      text, on: d[i] ? 'true' : 'false',
+      toggle: () => { const n = d.slice(); n[i] = !n[i]; set({ done: n }); },
+      box: 'width: 20px; height: 20px; flex: none; margin-top: 1px; border-radius: 6px; display: grid; place-items: center; transition: all .18s; ' + (d[i] ? 'background: linear-gradient(180deg, #e4555c, #d1424b); border: 1px solid #d1424b' : 'background: #fff; border: 1.5px solid #e0d3d2')
+    }));
+    return { checks, doneLabel: doneReq + ' of ' + req, ringOffset: String(169.6 * (1 - doneReq / req)), ready: doneReq === req, notReady: doneReq !== req,
+      size: S.size + 'px', bigger: () => set({ size: S.size >= 23 ? 17 : S.size + 2 }) };
+  
+  }
+  vals_StudentReview() {
+    const S = this.state.StudentReview;
+    const set = this.mk('StudentReview');
+const followUps = [
+      { tag: 'Bookwyrm, paragraph 4', text: 'Good. Now look at how paragraph 4 is written: “I moved it slowly, very, very slowly.” How do the repetition and pacing affect you as a reader?' },
+      { tag: 'Bookwyrm, paragraph 7', text: 'By the end he shrieks at the officers. Do you trust his account of what happened? Point to a line that shapes your answer.' },
+      { tag: 'Bookwyrm', text: 'Thank you. You have covered every part of the reading. Add anything else, or submit when you are ready.' }];
+    const send = () => {
+    const t = this.state.StudentReview.draft.trim();
+    if (!t || this.state.StudentReview.thinking) return;
+    set((s) => ({ draft: '', thinking: true, msgs: [...s.msgs, { me: true, text: t }] }));
+    this._reply = setTimeout(() => {
+      const i = Math.min(this.state.StudentReview.parts - 1, followUps.length - 1);
+      set((s) => ({ thinking: false, parts: Math.min(s.parts + 1, 4), msgs: [...s.msgs, { ai: true, ...followUps[i] }] }));
+    }, 1400);
+  };
+
+    const s = S;
+    const discussed = Math.min(s.parts, 3);
+    const done = s.parts >= 4;
+    const m = Math.floor(s.left / 60), sec = String(s.left % 60).padStart(2, '0');
+    return {
+      msgs: s.msgs.map((x) => ({ ai: !!x.ai, me: !!x.me, tag: x.tag || '', text: x.text })),
+      thinking: s.thinking, draft: s.draft, allDone: done, notDone: !done,
+      clock: m + ':' + sec, timerOffset: String(201 * (1 - s.left / 600)), timerColor: s.left <= 60 ? '#b42318' : '#e5525a',
+      partsLabel: (done ? 3 : discussed - 1) + ' of 3',
+      bars: [0, 1, 2].map((i) => ({ style: 'height: 7px; border-radius: 4px; transition: background .4s; background: ' + (i < (done ? 3 : discussed - 1) ? 'linear-gradient(90deg, #f06d72, #d1424b)' : '#f4ecec') })),
+      onDraft: (e) => set({ draft: e.target.value }),
+      onKey: (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } },
+      send: () => send()
+    };
+  
+  }
+  vals_StudentFeedback() {
+    const S = this.state.StudentFeedback;
+    const set = this.mk('StudentFeedback');
+ return {}; 
+  }
+  renderVals() {
+    const routes = ["Main", "TeacherOverview", "ClassDetail", "Gradebook", "TeacherGrading", "TeacherAlerts", "AuditTrail", "StudentHome", "StudentReader", "StudentReview", "StudentFeedback"];
+    const nav = {}, is = {};
+    routes.forEach((r) => { nav[r] = (e) => this.go(e, r); is[r] = this.state.route === r; });
+    const main = this.vals_Main();
+    main.signIn = (e) => this.go(e, main.signInHref.replace('.dc.html', ''));
+    return { nav, is, s_Main: main, s_TeacherOverview: this.vals_TeacherOverview(), s_ClassDetail: this.vals_ClassDetail(), s_Gradebook: this.vals_Gradebook(), s_TeacherGrading: this.vals_TeacherGrading(), s_TeacherAlerts: this.vals_TeacherAlerts(), s_AuditTrail: this.vals_AuditTrail(), s_StudentHome: this.vals_StudentHome(), s_StudentReader: this.vals_StudentReader(), s_StudentReview: this.vals_StudentReview(), s_StudentFeedback: this.vals_StudentFeedback() };
+  }
+}
+</script>
+</body>
+</html>

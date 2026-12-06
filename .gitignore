@@ -1,0 +1,11 @@
+# secrets: never commit
+.env
+*.env.local
+# build and local data
+node_modules/
+.next/
+__pycache__/
+.pytest_cache/
+*.db
+next-env.d.ts
+*.tsbuildinfo
