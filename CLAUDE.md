@@ -53,7 +53,7 @@ Demo logins (seeded on first start): teacher `ms.smith@westbrook.k12.fl.us` / `b
 - **Privacy is a requirement, not a nice-to-have.** Everything sent to a model goes through `engine/redact.py`; students appear only as their pseudonym (`S-xxxxxxxx`). Records a user may not see return 404, not 403 (`deps.NOT_FOUND`). Survey results are aggregate only.
 - **The AI never decides a grade.** Ratings are suggestions; summative grades count only after `POST /reviews/session/{id}/approve`. Every override and approval writes an `AuditLog` row with before and after values. Integrity signals never change a grade.
 - **Safety path.** Risk language (`guardrails.SAFETY`) creates a `SafetyAlert`, shows 988 and trusted-adult resources, and sets `exclude_auto_grading`. Do not weaken this.
-- **Guardrails.** Answer requests and prompt manipulation are refused and logged as `IntegrityEvent`s. `test_st21` requires at least 29 of the 30 red-team prompts to be blocked; also check that normal story answers are not blocked.
+- **Guardrails.** Answer requests and prompt manipulation are refused and logged as `IntegrityEvent`s. `test_st20` requires at least 29 of the 30 red-team prompts to be blocked; also check that normal story answers are not blocked.
 - **Provider adapter.** New model vendors implement `Provider.turn()`, `Provider.score()` and `Provider.transcribe()` in `engine/providers.py` and return the same JSON shapes. Keep `MockProvider` deterministic.
 - **Schema changes.** Tables are created with `Base.metadata.create_all` (no migrations yet). For a local schema change delete `api/bookwyrm.db`. Add Alembic before anything goes to production.
 - **TypeScript stays on 5.x.** Next 15 can't load TypeScript 7. Keep `typescript@5.9` in `web/package.json`.
