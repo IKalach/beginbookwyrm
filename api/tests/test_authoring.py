@@ -147,7 +147,8 @@ def test_browse_shelves_without_a_title(api, fake_gutenberg):
     """A teacher can see what the library has before knowing a title: shelves, most downloaded first."""
     t, _ = api.teacher()
     shelves = api.call("GET", "/library/topics", t).json()
-    assert shelves[0] == {"id": "popular", "label": "Most popular"} and any(s["id"] == "poetry" for s in shelves)
+    assert shelves[0] == {"id": "popular", "label": "Most popular", "group": ""}
+    assert {"id": "poetry", "label": "Poetry", "group": "Genre"} in shelves and len(shelves) > 20
     res = api.call("GET", "/library/browse?topic=popular", t).json()["results"]
     assert [b["id"] for b in res] == [77, 78]
     assert fake_gutenberg[-1] == (library.SEARCH, {"query": "l.en", "start_index": 1, "sort_order": "downloads"})
@@ -156,6 +157,32 @@ def test_browse_shelves_without_a_title(api, fake_gutenberg):
     assert api.call("GET", "/library/browse?topic=nope", t).status_code == 422
     s, _ = api.student()
     assert api.call("GET", "/library/browse", s).status_code in (403, 404)
+
+
+def test_several_genres_and_search_within_them(api, monkeypatch):
+    """Genres are a filter, not a single shelf: several can be picked, and search words stay within them."""
+    t, _ = api.teacher()
+    seen = []
+
+    def page(*books):
+        items = "".join(f'<li class="booklink"><a href="/ebooks/{i}"><span class="title">{n}</span>'
+                        f'<span class="extra">{d} downloads</span></a></li>' for i, n, d in books)
+        return Resp(200, content=f"<ul>{items}</ul>".encode())
+
+    def fake_get(url, params=None, **kw):
+        seen.append(params["query"])
+        if "s.Poetry" in params["query"]:
+            return page((1, "Beowulf", "900"), (3, "Shared", "50"))
+        return page((2, "Hamlet", "2,000"), (3, "Shared", "50"))
+    monkeypatch.setattr(library.httpx, "get", fake_get)
+    res = api.call("GET", "/library/browse?topic=poetry&topic=drama", t).json()["results"]
+    assert [b["title"] for b in res] == ["Hamlet", "Beowulf", "Shared"]  # merged, most read first, no repeats
+    assert seen == ["s.Poetry l.en", "s.Drama l.en"]
+    seen.clear()
+    api.call("GET", "/library/search?q=raven&topic=poetry", t)
+    assert seen == ["raven s.Poetry"]
+    too_many = "&".join(f"topic={x['id']}" for x in api.call("GET", "/library/topics", t).json()[1:10])
+    assert api.call("GET", f"/library/browse?{too_many}", t).status_code == 422
 
 
 def test_browse_falls_back_to_gutendex_topics(api, monkeypatch):

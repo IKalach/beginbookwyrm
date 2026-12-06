@@ -5,7 +5,7 @@ suggestion can be edited. No student data is involved: the payload is the readin
 """
 import re
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -23,12 +23,20 @@ LIBRARY_DOWN = "Project Gutenberg didn't answer. Try again in a minute, or paste
 
 
 # ---------------------------------------------------------------- library
+def _check_topics(topic: list[str]) -> None:
+    if len(topic) > 8:
+        raise HTTPException(422, "Pick up to eight genres at a time.")
+    if any(t not in {x["id"] for x in library.topics()} for t in topic):
+        raise HTTPException(422, "That genre doesn't exist. Pick one from the list.")
+
+
 @r.get("/library/search")
-def library_search(q: str, page: int = 1, user: User = Depends(teacher)):
+def library_search(q: str, page: int = 1, topic: list[str] = Query([]), user: User = Depends(teacher)):
     if len(q.strip()) < 2:
         raise HTTPException(422, "Type at least two letters of a title or author.")
+    _check_topics(topic)
     try:
-        return library.search(q, page)
+        return library.search_shelves(q, topic, page)
     except library.LibraryError:
         raise HTTPException(502, LIBRARY_DOWN)
 
@@ -39,9 +47,8 @@ def library_topics(user: User = Depends(teacher)):
 
 
 @r.get("/library/browse")
-def library_browse(topic: str = "popular", page: int = 1, user: User = Depends(teacher)):
-    if topic not in {t["id"] for t in library.topics()}:
-        raise HTTPException(422, "That shelf doesn't exist. Pick one of the shelves shown.")
+def library_browse(topic: list[str] = Query(["popular"]), page: int = 1, user: User = Depends(teacher)):
+    _check_topics(topic)
     try:
         return library.browse(topic, page)
     except library.LibraryError:

@@ -1,12 +1,12 @@
 "use client";
 import { AnimatePresence, motion } from "framer-motion";
-import { AlertTriangle, ArrowLeft, ArrowRight, BookMarked, BookOpen, Check, ClipboardPaste, FileUp, Info, Library, Lightbulb, Plus, Rocket, Save, Search, Sparkles, Trash2, Wand2, X } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ArrowRight, BookMarked, BookOpen, Check, ClipboardPaste, FileUp, Filter, Info, Library, Lightbulb, Plus, Rocket, Save, Search, Sparkles, Trash2, Wand2, X } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { useLoad } from "@/lib/hooks";
 import { useCrumbs } from "@/components/shell";
-import { Badge, Button, Card, Checkbox, Field, Modal, PageHead, Seg, Skeleton, Switch, useToast } from "@/components/ui";
+import { Badge, Button, Card, Checkbox, Field, Modal, MultiSelect, PageHead, Seg, Skeleton, Switch, useToast } from "@/components/ui";
 
 const STEPS = ["Reading", "Outcomes", "Rubric", "Reader", "Publish"];
 const BLOOM = ["Remember", "Understand", "Apply", "Analyze", "Evaluate", "Create"];
@@ -98,6 +98,8 @@ function AiButton({ onClick, label = "Complete with AI", busy, compact = false }
 /* ---------------------------------------------------------------- reading */
 const POPULAR = ["Edgar Allan Poe", "Shakespeare", "Frederick Douglass", "Jane Austen", "Mark Twain", "Mary Shelley", "Federalist Papers", "Charles Dickens"];
 
+const MAX_GENRES = 8;
+
 function LibraryPicker({ onPick }: { onPick: (book: any, text: string, part: string) => void }) {
   const [q, setQ] = useState("");
   const [res, setRes] = useState<any>(null);
@@ -106,33 +108,34 @@ function LibraryPicker({ onPick }: { onPick: (book: any, text: string, part: str
   const [book, setBook] = useState<any>(null);
   const [loading, setLoading] = useState<number | null>(null);
   const [part, setPart] = useState("all");
-  const [shelves, setShelves] = useState<{ id: string; label: string }[]>([]);
-  // what the list shows: a shelf to browse, or the words a teacher searched for
-  const [view, setView] = useState<{ kind: "shelf" | "search"; key: string; page: number }>({ kind: "shelf", key: "popular", page: 1 });
+  const [shelves, setShelves] = useState<{ id: string; label: string; group: string }[]>([]);
+  // what the list shows: the searched words (or none) within the chosen genres (or the whole library)
+  const [query, setQuery] = useState("");
+  const [genres, setGenres] = useState<string[]>([]);
+  const [page, setPage] = useState(1);
   const [more, setMore] = useState(false);
 
-  const load = async (kind: "shelf" | "search", key: string, page = 1) => {
-    const path = kind === "shelf" ? `/library/browse?topic=${key}&page=${page}` : `/library/search?q=${encodeURIComponent(key)}&page=${page}`;
-    page === 1 ? setBusy(true) : setMore(true);
+  const load = async (words: string, picked: string[], pg = 1) => {
+    const topics = picked.map((t) => `&topic=${encodeURIComponent(t)}`).join("");
+    const path = words ? `/library/search?q=${encodeURIComponent(words)}&page=${pg}${topics}` : `/library/browse?page=${pg}${topics || "&topic=popular"}`;
+    pg === 1 ? setBusy(true) : setMore(true);
     setErr(""); setBook(null);
     try {
       const r: any = await api(path);
-      setView({ kind, key, page });
-      setRes((prev: any) => page === 1 || !prev ? r : { ...r, results: [...prev.results, ...r.results.filter((b: any) => !prev.results.some((p: any) => p.id === b.id))] });
+      setPage(pg);
+      setRes((prev: any) => pg === 1 || !prev ? r : { ...r, results: [...prev.results, ...r.results.filter((b: any) => !prev.results.some((p: any) => p.id === b.id))] });
     } catch (e: any) { setErr(e.message); } finally { setBusy(false); setMore(false); }
   };
-  useEffect(() => {
-    api<any[]>("/library/topics").then(setShelves).catch(() => {});
-    load("shelf", "popular");
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  useEffect(() => { api<any[]>("/library/topics").then((t) => setShelves(t.filter((x) => x.id !== "popular"))).catch(() => {}); }, []);
+  useEffect(() => { load(query, genres); }, [query, genres]); // eslint-disable-line react-hooks/exhaustive-deps
   const search = (term = q) => {
     if (term.trim().length < 2) return;
-    setQ(term);
-    load("search", term.trim());
+    setQ(term); setQuery(term.trim());
   };
-  const browse = (id: string) => { setQ(""); load("shelf", id); };
-  const heading = view.kind === "search" ? `Results for \u201c${view.key}\u201d` : `${shelves.find((x) => x.id === view.key)?.label ?? "Most popular"}, most read first`;
+  const clearSearch = () => { setQ(""); setQuery(""); };
+  const label = (id: string) => shelves.find((x) => x.id === id)?.label ?? id;
+  const names = genres.length <= 2 ? genres.map(label).join(" and ") : `${genres.length} genres`;
+  const heading = query ? `Results for \u201c${query}\u201d${genres.length ? ` in ${names}` : ""}` : `${genres.length ? names : "Most popular"}, most read first`;
   const open = async (id: number) => {
     setLoading(id); setErr("");
     try { const b = await api(`/library/books/${id}`); setBook(b); setPart("all"); onPick(b, b.text, "all"); } catch (e: any) { setErr(e.message); } finally { setLoading(null); }
@@ -146,21 +149,25 @@ function LibraryPicker({ onPick }: { onPick: (book: any, text: string, part: str
 
   return (
     <div className="stack">
-      <p className="hint">Project Gutenberg has more than 70,000 books that are free to use because they are in the public domain in the United States. Browse a shelf, or search by title or author.</p>
-      <form className="row" onSubmit={(e) => { e.preventDefault(); search(); }}>
-        <input className="input" aria-label="Search the free library" placeholder="The Tell-Tale Heart, Frederick Douglass, Hamlet…" value={q} onChange={(e) => setQ(e.target.value)} />
-        <Button type="submit" icon={Search} loading={busy} disabled={q.trim().length < 2}>Search</Button>
+      <p className="hint">Project Gutenberg has more than 70,000 books that are free to use because they are in the public domain in the United States. Search by title or author, pick genres, or both.</p>
+      <form className="lib-bar" onSubmit={(e) => { e.preventDefault(); search(); }}>
+        <input className="input" aria-label="Search the free library" placeholder="The Tell-Tale Heart, Frederick Douglass, Hamlet…" value={q}
+          onChange={(e) => { setQ(e.target.value); if (!e.target.value.trim() && query) setQuery(""); }} />
+        {shelves.length > 0 && (
+          <MultiSelect label="Genres" icon={Filter} searchable max={MAX_GENRES} placeholder="Find a genre or topic" value={genres} onChange={setGenres}
+            options={shelves.map((x) => ({ value: x.id, label: x.label, group: x.group }))} />
+        )}
+        <Button type="submit" icon={Search} loading={busy && !!q.trim()} disabled={q.trim().length < 2}>Search</Button>
       </form>
-      {shelves.length > 0 && (
-        <div className="row wrap" role="group" aria-label="Browse by shelf" style={{ gap: 8 }}>
-          <span className="hint">Browse:</span>
-          {shelves.map((x) => (
-            <button key={x.id} type="button" aria-pressed={view.kind === "shelf" && view.key === x.id}
-              className={`btn sm ${view.kind === "shelf" && view.key === x.id ? "primary" : ""}`} onClick={() => browse(x.id)}>{x.label}</button>
-          ))}
+      {(query || genres.length > 0) ? (
+        <div className="gb-chips" aria-label="Active filters">
+          {query && <span className="gb-chip">&ldquo;{query}&rdquo;<button type="button" aria-label="Clear search" onClick={clearSearch}><X /></button></span>}
+          {genres.map((g) => <span key={g} className="gb-chip">{label(g)}<button type="button" aria-label={`Remove genre: ${label(g)}`} onClick={() => setGenres(genres.filter((x) => x !== g))}><X /></button></span>)}
+          <button type="button" className="linkish" onClick={() => { clearSearch(); setGenres([]); }}>Clear all</button>
         </div>
+      ) : (
+        <div className="row wrap" style={{ gap: 8 }}><span className="hint">Often taught:</span>{POPULAR.map((p) => <button key={p} type="button" className="btn sm ghost" onClick={() => search(p)}>{p}</button>)}</div>
       )}
-      <div className="row wrap" style={{ gap: 8 }}><span className="hint">Often taught:</span>{POPULAR.map((p) => <button key={p} type="button" className="btn sm ghost" onClick={() => search(p)}>{p}</button>)}</div>
       {err && <div className="callout warn"><AlertTriangle />{err}</div>}
       {book && (
         <div className="callout">
@@ -184,7 +191,7 @@ function LibraryPicker({ onPick }: { onPick: (book: any, text: string, part: str
       {res && !book && !busy && (
         <div className="lib-list" aria-live="polite">
           <div className="label lib-head">{heading}</div>
-          {res.results.length === 0 && <p className="muted">{view.kind === "search" ? <>No free books matched. Try the author&rsquo;s last name or a shorter title.</> : "Nothing on this shelf right now. Try another shelf or search instead."}</p>}
+          {res.results.length === 0 && <p className="muted lib-more">{query ? <>No free books matched. Try the author&rsquo;s last name, a shorter title or fewer genres.</> : "Nothing in these genres right now. Try another genre or search instead."}</p>}
           {res.results.map((b: any) => (
             <div key={b.id} className="lib-item">
               <div style={{ minWidth: 0 }}>
@@ -194,7 +201,7 @@ function LibraryPicker({ onPick }: { onPick: (book: any, text: string, part: str
               <Button size="sm" icon={BookOpen} loading={loading === b.id} onClick={() => open(b.id)}>Use this text</Button>
             </div>
           ))}
-          {res.has_more && <div className="lib-more"><Button size="sm" loading={more} onClick={() => load(view.kind, view.key, view.page + 1)}>Show more books</Button></div>}
+          {res.has_more && <div className="lib-more"><Button size="sm" loading={more} onClick={() => load(query, genres, page + 1)}>Show more books</Button></div>}
         </div>
       )}
     </div>
