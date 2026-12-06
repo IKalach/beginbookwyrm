@@ -84,7 +84,7 @@ cd api
 pytest -q
 ```
 
-51 tests run against the offline mock model, so they are deterministic and free:
+60 tests run against the offline mock model, so they are deterministic and free:
 
 * `tests/test_verification.py` has one test per system test case in the Part 3 Verification document, **ST-01 to ST-34**, named and numbered as in the document, plus **ST-35** for voice mode (US-26).
 * `tests/test_think_aloud.py` covers the think-aloud channel, confidence, "I don't know yet", the learner model and voice transcription.

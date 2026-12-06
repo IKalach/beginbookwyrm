@@ -31,9 +31,11 @@ function to24(t: string) {
   return `${String(h).padStart(2, "0")}:${m[2]}`;
 }
 
-export type Schedule = { days: string[]; start: string; end: string; tz: string };
+export type Schedule = { days: string[]; start: string; end: string; tz: string; flexible?: boolean };
+export const NO_SET_TIME = "No set meeting time";
 
 export function formatSchedule(s: Schedule) {
+  if (s.flexible) return NO_SET_TIME;
   if (!s.days.length || !s.start) return "";
   const ordered = DAYS.filter((d) => s.days.includes(d));
   const idx = ordered.map((d) => DAYS.indexOf(d));
@@ -46,6 +48,7 @@ export function formatSchedule(s: Schedule) {
 
 export function parseSchedule(text: string): Schedule {
   const local = Intl.DateTimeFormat().resolvedOptions().timeZone || "America/New_York";
+  if (text === NO_SET_TIME) return { days: [], start: "", end: "", tz: local, flexible: true };
   const range = (text || "").match(/\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun)–(Mon|Tue|Wed|Thu|Fri|Sat|Sun)\b/);
   const days = range ? DAYS.slice(DAYS.indexOf(range[1]), DAYS.indexOf(range[2]) + 1) : DAYS.filter((d) => new RegExp(`\\b${d}`, "i").test(text || ""));
   const times = (text || "").match(/\d{1,2}:\d{2}\s*(?:AM|PM)/gi) ?? [];
@@ -65,6 +68,11 @@ export function SchedulePicker({ value, onChange }: { value: string; onChange: (
 
   return (
     <div className="stack-sm schedule">
+      <label className="row hint" style={{ gap: 8 }}>
+        <input type="checkbox" checked={!!s.flexible} onChange={(e) => setS({ ...s, flexible: e.target.checked })} />
+        Any time: this class has no set meeting time
+      </label>
+      {!s.flexible && <>
       <div className="day-row" role="group" aria-label="Days the class meets">
         {DAYS.map((d) => (
           <button key={d} type="button" className={`day ${s.days.includes(d) ? "on" : ""}`} aria-pressed={s.days.includes(d)} onClick={() => toggle(d)}>{d}</button>
@@ -81,7 +89,8 @@ export function SchedulePicker({ value, onChange }: { value: string; onChange: (
           </select>
         </label>
       </div>
-      <p className="hint" aria-live="polite">{badEnd ? "The end time should be after the start time." : formatSchedule(s) || "Pick at least one day and a start time."}</p>
+      </>}
+      <p className="hint" aria-live="polite">{s.flexible ? "Students can work on assignments at any time." : badEnd ? "The end time should be after the start time." : formatSchedule(s) || "Pick at least one day and a start time."}</p>
     </div>
   );
 }

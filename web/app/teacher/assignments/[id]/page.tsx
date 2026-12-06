@@ -68,7 +68,7 @@ function Heat({ a }: any) {
   return (
     <div className="split">
       <Card>
-        <div className="heat" style={{ gridTemplateColumns: cols }}>
+        <div className="table-wrap"><div className="heat" style={{ gridTemplateColumns: cols, minWidth: "max-content" }}>
           <span />
           {data.outcomes.map((o: any, i: number) => <span key={o.outcome_id} className="hint" style={{ textAlign: "center" }} title={o.outcome}>Outcome {i + 1}</span>)}
           {data.rows.map((r: any) => (
@@ -81,7 +81,7 @@ function Heat({ a }: any) {
               ) : <span key={j} className="heat-cell none">—</span>)}
             </Fragment>
           ))}
-        </div>
+        </div></div>
       </Card>
       <div className="stack sticky">
         {data.reteach && (

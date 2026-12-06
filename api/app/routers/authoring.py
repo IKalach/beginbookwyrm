@@ -37,7 +37,9 @@ def library_search(q: str, page: int = 1, user: User = Depends(teacher)):
 def library_book(book_id: int, user: User = Depends(teacher)):
     try:
         return library.fetch_book(book_id)
-    except library.LibraryError:
+    except library.LibraryError as e:
+        if str(e) == "copyrighted":
+            raise HTTPException(422, "That book is still under copyright, so it can't be used here. Pick another edition or paste a short excerpt.")
         raise HTTPException(502, LIBRARY_DOWN)
 
 

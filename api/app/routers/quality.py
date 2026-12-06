@@ -11,7 +11,7 @@ from ..db import get_db
 from ..deps import NOT_FOUND, current_user, role, teacher
 from ..engine.kappa import weighted_kappa
 from ..engine.providers import get_provider
-from ..models import (Approval, Assignment, AuthSession, CalibrationItem, CheckpointProgress, Enrollment, IntegrityEvent, Rating, ReviewSession,
+from ..models import (Approval, Assignment, AuditLog, AuthSession, CalibrationItem, CheckpointProgress, DeletionRequest, Enrollment, IntegrityEvent, Klass, Rating, ReviewSession,
                       SafetyAlert, SurveyResponse, Turn, User, VoiceClip)
 from .assignments import owned_assignment
 
@@ -105,15 +105,127 @@ def calibration_report(aid: str, user: User = Depends(teacher), db: Session = De
 
 
 # ------------------------------------------------------------ privacy (US-35)
+CONSENT_METHODS = ("phone call", "email", "in person", "signed form")
+
+
+class DeletionIn(BaseModel):
+    guardian_name: str
+    guardian_contact: str
+    reason: str = ""
+    student_id: str | None = None      # a teacher asking on a student's behalf
+    guardian_confirmed: bool = False   # a teacher who has already spoken to the guardian
+    consent_method: str = ""
+
+
+class DecisionIn(BaseModel):
+    guardian_confirmed: bool = False
+    consent_method: str = ""
+    note: str = ""
+
+
+def _request_view(d: DeletionRequest) -> dict:
+    return {"id": d.id, "student_id": d.student_id, "student": d.student.name if d.student else "", "guardian_name": d.guardian_name,
+            "guardian_contact": d.guardian_contact, "reason": d.reason, "status": d.status, "requested_at": d.requested_at,
+            "decided_at": d.decided_at, "consent_method": d.consent_method, "note": d.note,
+            "by_teacher": d.requested_by != d.student_id}
+
+
+def _teaches(db: Session, teacher_id: str, student_id: str) -> bool:
+    return db.query(Enrollment).join(Klass, Enrollment.class_id == Klass.id).filter(
+        Enrollment.student_id == student_id, Klass.teacher_id == teacher_id).first() is not None
+
+
+def _approve(db: Session, d: DeletionRequest, user: User, body: DecisionIn | DeletionIn):
+    """Both conditions are needed: the guardian agreed (confirmed by the teacher, with how) and the teacher approves."""
+    if not body.guardian_confirmed or body.consent_method not in CONSENT_METHODS:
+        raise HTTPException(422, "Confirm that you spoke with the parent or guardian, and how, before approving.")
+    d.status, d.decided_by, d.decided_at, d.consent_method = "approved", user.id, clock.now(), body.consent_method
+    d.note = getattr(body, "note", "") or d.note
+    d.student.deletion_requested_at = clock.now()   # signs the student out; the purge runs 30 days from now
+    db.add(AuditLog(actor_id=user.id, action="deletion_approved", entity=f"user:{d.student_id}", before={"status": "pending"},
+                    after={"status": "approved", "guardian": d.guardian_name, "consent_method": d.consent_method}))
+
+
 @r.post("/privacy/deletion-request")
-def deletion_request(student_id: str | None = None, user: User = Depends(current_user), db: Session = Depends(get_db)):
-    target = user
-    if student_id and user.role == "teacher":
-        target = db.get(User, student_id)
-        if not target or not db.query(Enrollment).join(Enrollment.klass).filter(Enrollment.student_id == student_id).first():
+def deletion_request(body: DeletionIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """A student asks for their account to be deleted. Nothing happens to the account until a parent or guardian
+    agrees and a teacher approves. A teacher can file it for a student, and approve at once if the guardian already agreed."""
+    if not body.guardian_name.strip() or not body.guardian_contact.strip():
+        raise HTTPException(422, "Add the name and phone number or email of a parent or guardian.")
+    if user.role == "student":
+        student = user
+    elif user.role in ("teacher", "admin") and body.student_id:
+        student = db.get(User, body.student_id)
+        if not student or student.role != "student" or (user.role == "teacher" and not _teaches(db, user.id, student.id)):
             raise NOT_FOUND
-    target.deletion_requested_at = clock.now(); db.commit()
-    return {"ok": True, "message": "Deletion requested. The student's transcripts and grades are removed within 30 days."}
+    else:
+        raise NOT_FOUND
+    if db.query(DeletionRequest).filter_by(student_id=student.id, status="pending").first():
+        raise HTTPException(409, "A deletion request is already waiting for approval.")
+    d = DeletionRequest(student_id=student.id, requested_by=user.id, guardian_name=body.guardian_name.strip()[:120],
+                        guardian_contact=body.guardian_contact.strip()[:160], reason=body.reason.strip()[:1000])
+    d.student = student
+    db.add(d)
+    db.add(AuditLog(actor_id=user.id, action="deletion_requested", entity=f"user:{student.id}", before={}, after={"guardian": d.guardian_name}))
+    if user.role != "student" and body.guardian_confirmed:
+        _approve(db, d, user, body)
+    db.commit()
+    if d.status == "approved":
+        return {"ok": True, "request": _request_view(d), "message": "Deletion approved. The student's transcripts and grades are removed within 30 days."}
+    return {"ok": True, "request": _request_view(d),
+            "message": "Request sent. Your teacher will check with your parent or guardian. Nothing is deleted until they both agree."}
+
+
+@r.get("/privacy/deletion-request")
+def my_deletion_request(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    d = db.query(DeletionRequest).filter_by(student_id=user.id).order_by(DeletionRequest.requested_at.desc()).first()
+    return {"request": _request_view(d) if d else None}
+
+
+@r.delete("/privacy/deletion-request")
+def cancel_deletion_request(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    d = db.query(DeletionRequest).filter_by(student_id=user.id, status="pending").first()
+    if not d:
+        raise NOT_FOUND
+    d.status, d.decided_by, d.decided_at = "cancelled", user.id, clock.now()
+    db.add(AuditLog(actor_id=user.id, action="deletion_cancelled", entity=f"user:{user.id}", before={"status": "pending"}, after={"status": "cancelled"}))
+    db.commit()
+    return {"ok": True}
+
+
+def _visible_request(db: Session, rid: str, user: User) -> DeletionRequest:
+    d = db.get(DeletionRequest, rid)
+    if not d or (user.role == "teacher" and not _teaches(db, user.id, d.student_id)):
+        raise NOT_FOUND
+    return d
+
+
+@r.get("/teacher/deletion-requests")
+def deletion_requests(user: User = Depends(role("teacher", "admin")), db: Session = Depends(get_db)):
+    rows = db.query(DeletionRequest).filter_by(status="pending").order_by(DeletionRequest.requested_at).all()
+    return [_request_view(d) for d in rows if user.role == "admin" or _teaches(db, user.id, d.student_id)]
+
+
+@r.post("/teacher/deletion-requests/{rid}/approve")
+def approve_deletion(rid: str, body: DecisionIn, user: User = Depends(role("teacher", "admin")), db: Session = Depends(get_db)):
+    d = _visible_request(db, rid, user)
+    if d.status != "pending":
+        raise HTTPException(409, "This request has already been decided.")
+    _approve(db, d, user, body)
+    db.commit()
+    return {"ok": True, "request": _request_view(d)}
+
+
+@r.post("/teacher/deletion-requests/{rid}/decline")
+def decline_deletion(rid: str, body: DecisionIn, user: User = Depends(role("teacher", "admin")), db: Session = Depends(get_db)):
+    d = _visible_request(db, rid, user)
+    if d.status != "pending":
+        raise HTTPException(409, "This request has already been decided.")
+    d.status, d.decided_by, d.decided_at, d.note = "declined", user.id, clock.now(), body.note.strip()[:1000]
+    db.add(AuditLog(actor_id=user.id, action="deletion_declined", entity=f"user:{d.student_id}", before={"status": "pending"},
+                    after={"status": "declined", "note": d.note}))
+    db.commit()
+    return {"ok": True, "request": _request_view(d)}
 
 
 @r.post("/privacy/run-retention")
@@ -131,6 +243,7 @@ def run_retention(user: User = Depends(role("admin")), db: Session = Depends(get
         for M in (Enrollment, CheckpointProgress, SurveyResponse):
             db.query(M).filter_by(student_id=u.id).delete()
         db.query(AuthSession).filter_by(user_id=u.id).delete()
+        db.query(DeletionRequest).filter_by(student_id=u.id).delete()
         db.delete(u); purged += 1
     db.commit()
     return {"purged": purged}
@@ -142,14 +255,14 @@ DATA_SUMMARY = """What Bookwyrm stores about students, and why
 - Accommodations set by the teacher: extended time and read-aloud. Used to apply them automatically.
 - Reading progress: which checkpoints were reviewed.
 - Review conversations: the questions, the student's answers, and what the student wrote or said while thinking out loud (with their self-rated confidence), saved after every answer.
-- Voice input (optional): when a student uses the microphone, the recording is sent to the AI provider only to be turned into text, then discarded. Bookwyrm keeps the word-for-word transcript, never the audio.
+- Voice input (optional): when a student uses the microphone, the recording is sent to the school's transcription service (Google Gemini, or Deepgram if the school chose it, with Deepgram's model-improvement program turned off) only to be turned into text, then discarded. Bookwyrm keeps the word-for-word transcript, never the audio.
 - Ratings and grades: one level per learning outcome with quoted evidence, the teacher's changes, and the approved grade.
 - Integrity signals: blocked pastes, tab switches, and very fast long answers. Shown to the teacher for context; they never change a grade.
 - Safety alerts: a message that suggests a student may be at risk is sent to their teacher right away.
 
 What is sent to the AI model: the reading, the outcomes and rubric, and the student's answers and think-aloud notes with names and emails removed. Voice recordings cannot have names removed, so students are reminded not to say names, and the audio is never stored. Each student appears only as a random code. The model provider's paid terms do not allow training on this data.
 
-Deleting data: a student, parent, or teacher can request deletion. Transcripts and grades are removed within 30 days.
+Deleting data: a student, parent, or teacher can request deletion. A student's request needs a parent or guardian to agree and a teacher to approve it; the account stays open until then. Once approved, transcripts and grades are removed within 30 days.
 Security: all traffic uses HTTPS (TLS 1.2 or higher), passwords are stored as salted hashes, and the database is encrypted at rest by the hosting provider."""
 
 

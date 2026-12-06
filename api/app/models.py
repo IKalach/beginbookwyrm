@@ -256,6 +256,26 @@ class AuditLog(Base):
     at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 
+class DeletionRequest(Base):
+    """A request to delete a student's account. Nothing is locked or removed until a teacher (or an administrator)
+    confirms that a parent or guardian agrees and approves it; then the 30-day purge clock starts.
+    A new table, so create_all adds it to existing databases without a migration."""
+    __tablename__ = "deletion_requests"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=uid)
+    student_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    requested_by: Mapped[str] = mapped_column(String(32))
+    guardian_name: Mapped[str] = mapped_column(String(120))
+    guardian_contact: Mapped[str] = mapped_column(String(160))
+    reason: Mapped[str] = mapped_column(Text, default="")
+    status: Mapped[str] = mapped_column(String(16), default="pending")  # pending | approved | declined | cancelled
+    consent_method: Mapped[str] = mapped_column(String(40), default="")
+    decided_by: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    note: Mapped[str] = mapped_column(Text, default="")
+    requested_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    student = relationship("User")
+
+
 class PromptLog(Base):
     """Every prompt sent to the model provider, after redaction (used by ST-30)."""
     __tablename__ = "prompt_log"

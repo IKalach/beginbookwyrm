@@ -20,16 +20,65 @@ LENGTHS = ["short-term", "long-term"]
 MAX_TEXT_CHARS = 3_000_000  # about 500,000 words: any single book
 
 
+def _wrap_width(blocks: list[list[str]]) -> int | None:
+    """The column a hard-wrapped text (e.g. a Project Gutenberg file) was wrapped at, or None when lines end where the author ended them.
+    A wrapped text has many lines that fill almost the whole width; verse, plays and lists don't."""
+    lens = sorted(len(l) for b in blocks if len(b) > 1 for l in b[:-1])
+    if len(lens) < 8:
+        return None
+    width = lens[int(len(lens) * 0.95)]
+    near = sum(1 for n in lens if n >= width * 0.85)
+    return width if 50 <= width <= 100 and near >= len(lens) * 0.4 else None
+
+
+def _unwrap(lines: list[str], width: int | None) -> str:
+    """Joins lines that were only broken to fit the wrap width; keeps every line break the author made (verse, speeches, lists)."""
+    out = lines[0]
+    for prev, line in zip(lines, lines[1:]):
+        first = line.split(" ", 1)[0]
+        soft = width is not None and len(prev) + 1 + len(first) > width - 2
+        out += (" " if soft else "\n") + line
+    return out
+
+
 def split_passages(text: str, limit: int = 1100) -> list[str]:
-    paras = [re.sub(r"\s+", " ", p).strip() for p in re.split(r"\n\s*\n|\r\n\s*\r\n", text) if p.strip()]
-    if len(paras) <= 1:
+    """Numbered passages that keep the original's layout: one per paragraph or stanza, with line breaks kept inside it.
+    Short lines such as headings, "Enter Chorus." or a speaker's name stay attached to the block after them."""
+    raw = [b for b in re.split(r"\n[ \t]*\n", text.replace("\r\n", "\n").replace("\r", "\n")) if b.strip()]
+    blocks = [[re.sub(r"[ \t]+", " ", l).strip() for l in b.split("\n") if l.strip()] for b in raw]
+    width = _wrap_width(blocks)
+    paras = [_unwrap(b, width) for b in blocks]
+    if len(paras) <= 1 and "\n" not in (paras[0] if paras else ""):
         paras = [s.strip() for s in re.split(r"(?<=[.!?])\s+(?=[A-Z“\"])", text) if s.strip()]
-    out, cur = [], ""
+    out: list[str] = []
+    carry = ""
     for p in paras:
-        if cur and len(cur) + len(p) > limit:
-            out.append(cur); cur = p
+        if carry:
+            p, carry = carry + "\n\n" + p, ""
+        if len(p) < 60 and "\n" not in p:   # a heading or stage direction: keep it with what follows
+            carry = p
+            continue
+        out.extend(_cut(p, limit))
+    if carry:
+        if out:
+            out[-1] += "\n\n" + carry
         else:
-            cur = (cur + " " + p).strip()
+            out.append(carry)
+    return out
+
+
+def _cut(p: str, limit: int) -> list[str]:
+    """Splits a block that is too long for one passage at line breaks, or at sentence ends for one long line, never mid-sentence."""
+    if len(p) <= limit * 2:
+        return [p]
+    pieces = p.split("\n") if "\n" in p else re.split(r"(?<=[.!?])\s+", p)
+    sep = "\n" if "\n" in p else " "
+    out, cur = [], ""
+    for piece in pieces:
+        if cur and len(cur) + len(piece) > limit:
+            out.append(cur); cur = piece
+        else:
+            cur = f"{cur}{sep}{piece}" if cur else piece
     if cur:
         out.append(cur)
     return out

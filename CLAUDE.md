@@ -31,7 +31,7 @@ docs/               ARCHITECTURE, API (+ openapi.json), DESIGN, STATUS, course d
 # backend
 cd api && pip install -r requirements.txt
 uvicorn app.main:app --reload --port 8000          # http://localhost:8000/docs
-pytest -q                                          # 51 tests, offline, about a minute
+pytest -q                                          # 66 tests, offline, about a minute
 
 # frontend
 cd web && npm install && npm run dev               # http://localhost:3000
@@ -45,18 +45,18 @@ Demo logins (seeded on first start): teacher `ms.smith@westbrook.k12.fl.us` / `b
 
 ## Rules
 
-- **Secrets.** The Gemini key lives only in `api/.env` (`GEMINI_API_KEY`). Never commit `.env`, never print the key, never put it in code, tests, docs or the frontend. `api/.env.example` is the template.
+- **Secrets.** The Gemini and Deepgram keys live only in `api/.env` (`GEMINI_API_KEY`, `DEEPGRAM_API_KEY`). Never commit `.env`, never print the key, never put it in code, tests, docs or the frontend. `api/.env.example` is the template.
 - **Tests use the mock model.** `AI_PROVIDER=mock` is forced in `tests/conftest.py`. Never make a test call Gemini.
 - **Run `pytest -q` and `npm run build` after every change.** Add or update the `test_stNN_*` test in `test_verification.py` when you change behaviour a Part 3 test case covers. ST numbers must match the Verification document (Section 12), and `docs/VERIFICATION.md` must stay in step.
 - **Think-aloud is evidence, not a grade.** The student's `thinking`, `confidence` and "I don't know" go to the model (redacted) and feed the learner model, but never set a level by themselves. Safety and manipulation checks run on thinking too; answer-request and off-topic checks run on the answer only.
-- **Voice.** Audio goes to the provider only for transcription and is never stored; only `VoiceClip.transcript` is kept.
+- **Voice.** Audio goes to one transcription service only for transcription and is never stored; only `VoiceClip.transcript` is kept. The service is chosen in `api/.env` only (`TRANSCRIBER`, `engine/transcribe.py`): Gemini Flash-Lite by default, Deepgram nova-3 if `DEEPGRAM_API_KEY` is set, always with fillers and `[pause]` marks kept and Deepgram's `mip_opt_out` on. Never let students or teachers pick it. `python scripts/check_ai.py` checks the keys without printing them.
 - **Time.** Use `app.clock.now()` / `clock.aware()` for anything time-based (timers, lockout, idle sign-out, retention), so tests can move the clock.
 - **Privacy is a requirement, not a nice-to-have.** Everything sent to a model goes through `engine/redact.py`; students appear only as their pseudonym (`S-xxxxxxxx`). Records a user may not see return 404, not 403 (`deps.NOT_FOUND`). Survey results are aggregate only.
 - **The AI never decides a grade.** Ratings are suggestions; summative grades count only after `POST /reviews/session/{id}/approve`. Every override and approval writes an `AuditLog` row with before and after values. Integrity signals never change a grade.
 - **Safety path.** Risk language (`guardrails.SAFETY`) creates a `SafetyAlert`, shows 988 and trusted-adult resources, and sets `exclude_auto_grading`. Do not weaken this.
 - **Guardrails.** Answer requests and prompt manipulation are refused and logged as `IntegrityEvent`s. `test_st20` requires at least 29 of the 30 red-team prompts to be blocked; also check that normal story answers are not blocked.
 - **Provider adapter.** New model vendors implement `Provider.turn()`, `Provider.score()`, `Provider.transcribe()`, `Provider.draft()` and `Provider.complete()` in `engine/providers.py` and return the same JSON shapes. Keep `MockProvider` deterministic.
-- **Authoring help.** The AI only suggests outcomes, rubric text, terms and checkpoints (`routers/authoring.py`); nothing is saved unless the teacher asks. Outcomes follow Bloom's revised taxonomy with one measurable verb (`AUTHOR_SYSTEM`). The free library is Project Gutenberg through Gutendex (`engine/library.py`): only search words and book ids leave the server, and tests stub it.
+- **Authoring help.** The AI only suggests outcomes, rubric text, terms and checkpoints (`routers/authoring.py`); nothing is saved unless the teacher asks. Outcomes follow Bloom's revised taxonomy with one measurable verb (`AUTHOR_SYSTEM`). The free library is Project Gutenberg, searched on gutenberg.org with Gutendex as fallback (`engine/library.py`): only search words and book ids leave the server, and tests stub it.
 - **No schema changes without a migration path.** Teachers' machines already have a `bookwyrm.db`; `create_all` won't add columns to it. Until Alembic exists, prefer features that need no new columns.
 - **Schema changes.** Tables are created with `Base.metadata.create_all` (no migrations yet). For a local schema change delete `api/bookwyrm.db`. Add Alembic before anything goes to production.
 - **TypeScript stays on 5.x.** Next 15 can't load TypeScript 7. Keep `typescript@5.9` in `web/package.json`.

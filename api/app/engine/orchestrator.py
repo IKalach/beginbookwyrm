@@ -23,7 +23,7 @@ def retrieve(a: Assignment, query: str, k: int = 2) -> list[dict]:
     q = set(words(query))
     scored = sorted(((len(q & set(words(p.text))), -p.idx, p) for p in a.passages), reverse=True)
     top = [p for s, _, p in scored[:k]] or a.passages[:k]
-    return [{"id": p.idx, "text": p.text[:1200]} for p in top]
+    return [{"id": p.idx, "paragraph": p.idx + 1, "text": p.text[:1200]} for p in top]
 
 
 def remaining_seconds(s: ReviewSession) -> int | None:
@@ -68,7 +68,10 @@ def opening_question(db: Session, a: Assignment, s: ReviewSession, student: User
     o = active_outcomes(a)[0]
     passages = retrieve(a, o.text)
     payload = dict(_payload_base(a, s, student), opening=True, target_outcome=_outcome_dict(o), passages=passages, student_answer="")
-    res, ms = timed(get_provider().turn, payload)
+    try:
+        res, ms = timed(get_provider().turn, payload)
+    except Exception:  # model busy or down: the student still starts, with the stock opening question below
+        res, ms = {}, 0
     _log(db, "opening", payload, ms)
     q = res.get("question") or ""
     if not q or guardrails.looks_like_answer(q, []):

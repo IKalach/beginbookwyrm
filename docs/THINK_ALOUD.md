@@ -23,11 +23,11 @@ Bookwyrm's Socratic review now captures how a student reasons, not only their fi
 
 ## Voice (US-26)
 
-- **Voice mode** is a switch in the review composer. On, it shows microphones on both boxes and reads each new question aloud with the browser's own voice (nothing leaves the device for read-aloud). It defaults to on for students with the read-aloud accommodation.
+- **Voice** needs no switch: the answer and thinking boxes always have a microphone when the school allows voice. Questions are read aloud with the browser's own voice (nothing leaves the device): only when the student presses the speaker button next to it. A level meter skips clips with no speech; it is skipped if the browser can't run it, and the server then measures WAV clips itself.
 - **Dictation**: the browser records a clip (`MediaRecorder`: WebM in Chrome and Edge, MP4 in Safari) and sends it to `POST /reviews/session/{id}/transcribe`. The server asks the provider for a word-for-word transcript that keeps fillers, restarts and `[pause]` marks, which show where the student hesitated. The transcript lands in the box for the student to check and edit; nothing is sent until they press Send.
 - **What is stored**: the transcript (`voice_clips` table) attached to the turn it was sent with, so the teacher can compare what was said with what was sent. Never the audio.
 - **Limits**: 3 minutes and 8 MB per clip (`MAX_VOICE_SECONDS`, `MAX_VOICE_MB`). Turn voice off for a whole school with `VOICE_INPUT_ENABLED=false`.
-- **Provider**: `Provider.transcribe(audio, mime)`. Gemini handles audio natively under the same paid, no-training terms as the rest of the review. The mock returns a fixed transcript for tests.
+- **Service**: chosen only in `api/.env` (`TRANSCRIBER`, see `api/app/engine/transcribe.py`). Default: Gemini Flash-Lite (`GEMINI_TRANSCRIBE_MODEL`), told to keep fillers, restarts and `[pause]`. Optional: Deepgram nova-3 with `filler_words=true` and `mip_opt_out=true`; Bookwyrm rebuilds `[pause]` from its word timings (`PAUSE_SECONDS`). The mock returns a fixed transcript for tests. Students never pick a service.
 
 ## Where the code is
 

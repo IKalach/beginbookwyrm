@@ -55,7 +55,7 @@ export default function Builder() {
 }
 
 function Nav({ back, children }: any) {
-  return <div className="row" style={{ marginTop: 24 }}>{back && <Button variant="ghost" icon={ArrowLeft} onClick={back}>Back</Button>}<span className="spacer" />{children}</div>;
+  return <div className="row wrap" style={{ marginTop: 24 }}>{back && <Button variant="ghost" icon={ArrowLeft} onClick={back}>Back</Button>}<span className="spacer" />{children}</div>;
 }
 
 /* ---------------------------------------------------------------- shared */
@@ -541,8 +541,8 @@ function ReaderStep({ a, onSaved }: any) {
         <Card className="stack">
           <div className="row"><h3 className="serif" style={{ fontSize: 18 }}>Study terms</h3><span className="spacer" /><Button size="sm" icon={Plus} onClick={() => setTerms([...terms, { term: "", definition: "" }])}>Add term</Button></div>
           {terms.map((t, i) => (
-            <div key={i} className="row">
-              <input className="input" style={{ width: 200 }} placeholder="Term" aria-label="Term" value={t.term} onChange={(e) => setTerms(terms.map((x, j) => (j === i ? { ...x, term: e.target.value } : x)))} />
+            <div key={i} className="row edit-row">
+              <input className="input term" placeholder="Term" aria-label="Term" value={t.term} onChange={(e) => setTerms(terms.map((x, j) => (j === i ? { ...x, term: e.target.value } : x)))} />
               <input className="input" placeholder="Student-friendly definition" aria-label="Definition" value={t.definition} onChange={(e) => setTerms(terms.map((x, j) => (j === i ? { ...x, definition: e.target.value } : x)))} />
               <AiButton compact busy={aiRow === `t${i}`} label="Write the definition with AI" onClick={() => t.term.trim() ? define(i) : toast("Type the term first.", "err")} />
               <Button variant="ghost" size="sm" icon={X} aria-label="Remove term" onClick={() => setTerms(terms.filter((_, j) => j !== i))} />
@@ -553,7 +553,7 @@ function ReaderStep({ a, onSaved }: any) {
           <div className="row"><h3 className="serif" style={{ fontSize: 18 }}>Checkpoints</h3><span className="spacer" /><Button size="sm" icon={Plus} onClick={() => setCps([...cps, { prompt: "", required: true }])}>Add checkpoint</Button></div>
           <p className="hint">Students tick these off while reading. The review can&rsquo;t start until every required checkpoint is done.</p>
           {cps.map((c, i) => (
-            <div key={i} className="row">
+            <div key={i} className="row edit-row">
               <input className="input" placeholder="Find two places where the pace speeds up." aria-label="Checkpoint" value={c.prompt} onChange={(e) => setCps(cps.map((x, j) => (j === i ? { ...x, prompt: e.target.value } : x)))} />
               <AiButton compact busy={aiRow === `c${i}`} label={c.prompt.trim() ? "Complete the checkpoint with AI" : "Write a checkpoint with AI"} onClick={() => checkpoint(i)} />
               <label className="row hint" style={{ gap: 8, whiteSpace: "nowrap" }}>Required <Switch label="Required" checked={c.required} onChange={(v) => setCps(cps.map((x, j) => (j === i ? { ...x, required: v } : x)))} /></label>
@@ -608,7 +608,7 @@ function PublishStep({ a, setA, goTo }: any) {
           <Seg value={f.mode} onChange={(v) => setF({ ...f, mode: v, attempts_allowed: v === "summative" ? 1 : 0 })} options={[{ value: "formative", label: "Practice (formative)" }, { value: "summative", label: "Graded (summative)" }]} />
         </Field>
         <Field label={`Time limit: ${f.time_limit_min} minutes`} hint="Students with extended time get more automatically.">
-          <input type="range" min={5} max={30} value={f.time_limit_min} onChange={(e) => setF({ ...f, time_limit_min: parseInt(e.target.value) })} style={{ accentColor: "#d1424b" }} />
+          <input type="range" aria-label="Time limit in minutes" min={5} max={30} value={f.time_limit_min} onChange={(e) => setF({ ...f, time_limit_min: parseInt(e.target.value) })} style={{ accentColor: "var(--accent)", minHeight: 24 }} />
         </Field>
         <div className="grid g3">
           <Field label="Attempts" hint="0 means unlimited."><input className="input tnum" type="number" min={0} max={10} value={f.attempts_allowed} onChange={(e) => setF({ ...f, attempts_allowed: parseInt(e.target.value) || 0 })} /></Field>

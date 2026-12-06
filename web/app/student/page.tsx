@@ -71,7 +71,10 @@ export default function StudentHome() {
 
   return (
     <>
-      <PageHead title={<>Hi {user?.name.split(" ")[0]}, <em>{todo.length ? `${todo.length} to read` : "you're all caught up"}</em></>}
+      <PageHead title={<>Hi {user?.name.split(" ")[0]}, <em>{!data
+        // nothing is said about the count until it has loaded; then the real number shows at once (no count-up)
+        ? <span style={{ visibility: "hidden" }}>you&rsquo;re all caught up</span>
+        : todo.length ? `${todo.length} to read` : "you're all caught up"}</em></>}
         sub="Read the text, tick off the checkpoints, then talk it through with Bookwyrm. It asks questions; it never gives answers." />
       <div className="split">
         <div className="stack" style={{ gap: 32 }}>

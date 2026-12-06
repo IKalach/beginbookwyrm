@@ -2,6 +2,14 @@
 
 Last updated December 6, 2026.
 
+## Connecting the real AI and voice (December 6)
+
+- **Voice transcription service.** `engine/transcribe.py` picks the service from `api/.env` only. The default is Gemini Flash-Lite (`GEMINI_TRANSCRIBE_MODEL`), the cheapest option, needing no second account. Deepgram nova-3 is used if `DEEPGRAM_API_KEY` is set, with filler words kept, `[pause]` rebuilt from word timings, and `mip_opt_out=true`. Tests stub both.
+- **Key check.** `python scripts/check_ai.py` sends one sample turn to the AI model and one second of silence to the transcriber, and lists the Gemini models the key can use when a model name is wrong. It never prints a key.
+- **Checked on a teacher's PC with a real Gemini key (December 6):** the key check passed, a spoken clip came back word for word with "um", "uh, no, wait" and a `[pause]`, a real review got grounded follow-up questions, and AI drafting returned Bloom-tagged outcomes in about 10 s.
+- **Fixed after that check:** Gemini invented words for a silent clip, so silence is now caught before any service is called: the browser sends its measured microphone level, the server measures WAV clips itself, and a clip under the threshold returns an empty transcript. (Asking Gemini to report "no speech" alone did not stop it inventing words.) Gutendex didn't answer, so the library now searches gutenberg.org directly (Gutendex is only a fallback) and reads title and author from the text file. Anthologies (a volume of tales) are split by their capitalised story titles, so a teacher can assign one story. The AI said "passage 0"; passages now carry the paragraph number students see. Autocomplete dropped the teacher's topic; the prompt now keeps it. Classes can have no set meeting time.
+- **Known:** ST-18 (30 students at once) hits "database is locked" on SQLite on Windows; use PostgreSQL (`docker compose up`) for load.
+
 ## New on this branch (December 6): easier assignment building
 
 - **Reading from anywhere.** The builder has three sources: paste text, upload a file (PDF, Word .docx or .txt), or the free library. Pasted text now goes as JSON to `POST /classes/{id}/assignments/text`, because form fields over 1 MB were rejected, so a pasted book used to fail.
@@ -13,7 +21,10 @@ Last updated December 6, 2026.
 ## New on this branch (December 5)
 
 - **Think-aloud channel** adapted from LearnHarness: a thinking box beside each answer (typed or dictated), self-rated confidence, "I don't know yet", a per-outcome learner model fed back into each question, and question "moves" (raise, narrow, press, clarify) that bracket the edge of the student's understanding. See `docs/THINK_ALOUD.md`.
-- **Voice mode (US-26)** pulled in from the stretch list: dictation with word-for-word transcripts (audio never stored), read-aloud of questions, a switch to turn it on and off. Test case ST-35.
+- **Voice mode (US-26)** pulled in from the stretch list: dictation with word-for-word transcripts (audio never stored), read-aloud of questions. The microphone is always on the answer and thinking boxes (no switch); questions are read aloud only when the student presses the speaker button. Test case ST-35.
+- **Original layout kept:** readings keep their line breaks (verse, plays, lists); prose that a file wrapped to a fixed width is joined back into paragraphs (`split_passages`). Readings saved before this keep their old flattened text until re-imported.
+- **Paragraph previews:** when a question says "paragraph 3" or "paragraphs 1 and 2", the words are underlined; hovering, focusing or tapping opens a pane with that text and a link to it in the reader (`components/paragraph-refs.tsx`).
+- **Account deletion needs a guardian and the teacher (US-35):** a student's request names a parent or guardian and changes nothing; the student's own teacher confirms with the guardian (phone, email, in person or signed form) and approves or declines on the Overview page. Only approval signs the student out and starts the 30-day purge. Every step is in the audit trail (`deletion_requests` table, new, so no migration needed).
 - **Tests renumbered to the Verification document.** The handoff's ST numbers didn't match Section 12; `tests/test_verification.py` now has ST-01 to ST-34 as written, including the previously missing ST-01, 04, 05, 06, 07, 08, 11, 14, 18, 21, 25, 28, 31 and 34. See `docs/VERIFICATION.md`.
 - **Gaps the tests exposed, now built:** first-time teacher tutorial with Replay from Help (ST-04), class QR code on the projector and a `/join?code=` link (ST-03, ST-06), the "Other" option with administrator sign-in and the guardian page (ST-01), disconnect and reconnect logging (ST-22), "chapter" text type (ST-07), calibration items checked for ownership and tied to a rubric version (ST-26, ST-29), labels tied to inputs (ST-31), and a fix so an aborted request no longer signs the user out.
 
@@ -33,7 +44,7 @@ Last updated December 6, 2026.
   - Grader calibration with weighted kappa.
   - Survey.
   - Privacy summary and deletion requests.
-- **Tests:** `pytest -q` runs 51 tests against the offline mock model, all passing: every Part 3 test case ST-01 to ST-34 plus ST-35, the think-aloud tests and the authoring tests. Steps that need a person are listed in `docs/VERIFICATION.md`.
+- **Tests:** `pytest -q` runs 63 tests against the offline mock model, all passing: every Part 3 test case ST-01 to ST-34 plus ST-35, the think-aloud tests and the authoring tests. Steps that need a person are listed in `docs/VERIFICATION.md`.
 - **Frontend** (Next.js): every teacher and student screen is wired to the real API.
   - Sign-in.
   - Teacher overview, classes, class page (assignments, roster with accommodations, gradebook, settings), the five-step assignment builder, assignment page (submissions, heat map, calibration, survey), grading review, safety alerts and audit trail.
