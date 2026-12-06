@@ -1,6 +1,6 @@
 "use client";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowRight, Info, Lock } from "lucide-react";
+import { ArrowRight, Check, Info, Lock } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
@@ -8,11 +8,12 @@ import { api, token } from "@/lib/api";
 import { Atmosphere, useAuth } from "@/components/shell";
 import { Button, Card, Field, Seg, Wyrm } from "@/components/ui";
 
+// copy and layout from the approved canvas board "Sign in" (design/canvas/Main.dc.html)
 const SAMPLE = [
-  { who: "ai", text: "You wrote that the narrator “seems calm.” In paragraph 4 he takes an hour to move his head through the door. Does that sound calm to you?" },
-  { who: "me", text: "Not really. Spending an hour on that is obsessive, so he is trying to look calm but he isn't." },
-  { who: "ai", text: "Good. So why might Poe let him insist on his calm so loudly? What does that do to how much you trust him?" },
+  { who: "ai", text: "The narrator insists he is calm. In paragraph 4 he takes an hour to open a door. Does that sound calm to you?" },
+  { who: "me", text: "Not really. Spending an hour on that is obsessive, so he only wants to look calm." },
 ];
+const PROMISES = ["Never gives away answers", "Evidence in the student's words", "Teacher approves every grade"];
 
 function Typed({ text, start, onDone }: { text: string; start: boolean; onDone?: () => void }) {
   const [n, setN] = useState(0);
@@ -27,18 +28,10 @@ function Typed({ text, start, onDone }: { text: string; start: boolean; onDone?:
 
 function Preview() {
   return (
-    <Card className="preview-chat" pad={false}>
-      <div className="row" style={{ fontSize: 13 }}>
-        <span className="badge ember">Sample review</span>
-        <span className="faint">The Tell-Tale Heart, outcome 1 of 3</span>
-      </div>
-      {SAMPLE.map((m, i) => (
-        <div key={i} className={`msg ${m.who}`} style={{ maxWidth: "100%" }}>
-          {m.who === "ai" && <span className="who"><Wyrm size={18} /></span>}
-          <div className="bubble" style={{ fontSize: 14, background: "var(--surface)" }}>{m.text}</div>
-        </div>
-      ))}
-    </Card>
+    <motion.div className="preview-chat" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.15 }}>
+      <div className="preview-tag"><span className="dot" />Sample conversation, The Tell-Tale Heart</div>
+      {SAMPLE.map((m, i) => <p key={i} className={`preview-bubble ${m.who}`}>{m.text}</p>)}
+    </motion.div>
   );
 }
 
@@ -84,12 +77,13 @@ function Auth() {
             <span style={{ width: 40, height: 40, borderRadius: 12, background: "#fff", display: "grid", placeItems: "center", boxShadow: "0 8px 20px -8px rgba(80,10,20,.45)" }}><Wyrm size={28} /></span>
             <div className="brand-name" style={{ fontSize: 22 }}>Bookwyrm</div>
           </div>
-          <h1>Reading review for English and social studies classrooms</h1>
-          <p className="lede">
-            A short conversation about the reading replaces the worksheet. Bookwyrm asks follow-up questions grounded in the text, never hands out answers,
-            and gives teachers evidence they can check line by line.
-          </p>
+          <span className="hero-orb" aria-hidden /><span className="hero-ring one" aria-hidden /><span className="hero-ring two" aria-hidden />
+          <div className="hero-copy">
+            <h1>Reading review that helps every student think deeper</h1>
+            <p className="lede">Students talk through the assigned reading in a short guided conversation. Teachers get clear, evidence-based ratings to review and approve.</p>
+          </div>
           <Preview />
+          <ul className="hero-promises">{PROMISES.map((p) => <li key={p}><Check size={16} strokeWidth={2.4} aria-hidden />{p}</li>)}</ul>
         </section>
 
         <section className="auth-panel">

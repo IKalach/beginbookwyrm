@@ -186,6 +186,11 @@ export default function ReviewSession() {
       <div className="sr" aria-live="assertive">{announce}</div>
       <div className="convo-shell">
         <Card pad={false} className="convo">
+          <div className="convo-head">
+            <h1 className="serif">{s.title}</h1>
+            <Badge tone={s.mode === "formative" ? "sky" : "ember"}>{s.mode === "formative" ? "Practice review" : "Graded review"}</Badge>
+            <span className="spacer" /><span className="hint">Saved after every answer</span>
+          </div>
           <div className="convo-scroll" ref={scroller}>
             {s.turns.map((t: any, i: number) => (
               <motion.div key={i} className={`msg ${t.role === "ai" ? "ai" : "me"}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }}>
@@ -255,7 +260,7 @@ export default function ReviewSession() {
                 <span className="spacer" />
                 <Button size="sm" variant="ghost" icon={CircleHelp} disabled={sending || dict.state !== "idle"} onClick={() => send(true)}>I don&rsquo;t know yet</Button>
               </div>
-              <div className="composer-meta"><span><kbd>Enter</kbd> send</span><span><kbd>Shift Enter</kbd> new line</span>{!s.paste_allowed && <span>Pasting is off</span>}{mic && <span>Recordings become text you can edit before sending. Audio isn&rsquo;t kept. Don&rsquo;t say names.</span>}<span className="spacer" /><span>Saved after every answer</span></div>
+              <div className="composer-meta"><span><kbd>Enter</kbd> send</span><span><kbd>Shift Enter</kbd> new line</span>{!s.paste_allowed && <span>Pasting is off</span>}{mic && <span>Recordings become text you can edit before sending. Audio isn&rsquo;t kept. Don&rsquo;t say names.</span>}</div>
             </div>
           )}
         </Card>
@@ -280,7 +285,7 @@ export default function ReviewSession() {
           <Card className="stack">
             <div className="row"><Lightbulb size={16} color="var(--ember)" /><span className="label">Stuck?</span></div>
             <p className="muted" style={{ fontSize: 14 }}>Say what you noticed, even if you&rsquo;re unsure. &ldquo;I think&hellip; because in paragraph&hellip;&rdquo; is a great start. Thinking out loud helps: your reasoning counts, not just your final answer. If you really don&rsquo;t know, say so. That&rsquo;s not a wrong answer.</p>
-            <span style={{ alignSelf: "flex-start" }}><Badge tone="sky">{s.mode === "formative" ? "Practice: hints are on" : "Graded review"}</Badge></span>
+            <Link href={`/student/read/${s.assignment_id}`} target="_blank" style={{ fontSize: 14, fontWeight: 600 }}>Look back at the reading</Link>
           </Card>
         </div>
       </div>

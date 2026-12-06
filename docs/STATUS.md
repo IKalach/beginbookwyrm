@@ -47,7 +47,7 @@ Last updated December 5, 2026.
 
 1. **Gemini check** (item 1 above). Tune the system prompts in `engine/providers.py` (`TURN_SYSTEM`, `SCORE_SYSTEM`) if the questions are weak or the JSON is malformed.
 2. **EN-2 provider comparison.** Score the calibration transcripts with two configurations: `python scripts/compare_providers.py <model-a> <model-b> mock`. For two vendors, add a second `Provider` subclass.
-3. **Match screen layouts to the canvas where they differ.** The app has a Gradebook tab on the class page; the canvas also has a standalone Gradebook page with a class switcher. The sign-in hero in the canvas has decorative circles and a frosted sample-conversation card. Compare `design/screenshots/` with the running app screen by screen.
+3. **Compare the remaining screens with the canvas.** The standalone Gradebook page (with class switcher), the sign-in hero and the review header now follow the canvas. Student home, reader and feedback, teacher overview, grading, class page, alerts and audit trail still need a side-by-side check against `design/screenshots/`. The app keeps the sidebar from the classmate's running-app screenshots rather than the canvas top bar.
 4. **Manual verification** (item 3 above). The ST-18 load script exists: `python scripts/load_test.py --base <staging-url>`.
 5. **Deploy the online demo.**
    - API: a container host with managed PostgreSQL.

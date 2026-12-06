@@ -1,7 +1,7 @@
 "use client";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  Bell, BookOpen, ChevronRight, FileText, GraduationCap, LayoutDashboard, LifeBuoy, LogOut, Search, Shield, ShieldAlert, Sparkles, Users,
+  Bell, BookOpen, ChevronRight, FileText, GraduationCap, LayoutDashboard, LifeBuoy, LogOut, Search, Table2, Shield, ShieldAlert, Sparkles, Users,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -48,6 +48,7 @@ const NAV = {
   teacher: [
     { href: "/teacher", label: "Overview", icon: LayoutDashboard },
     { href: "/teacher/classes", label: "Classes", icon: Users },
+    { href: "/teacher/gradebook", label: "Gradebook", icon: Table2 },
     { href: "/teacher/alerts", label: "Safety alerts", icon: ShieldAlert, badge: "alerts" },
     { href: "/teacher/audit", label: "Audit trail", icon: FileText },
   ],
