@@ -15,6 +15,17 @@ function pickMime(): string {
   return "";
 }
 
+/** A plain sentence for each way the browser can refuse the microphone, so the student knows what to fix. */
+export function micErrorMessage(name?: string): string {
+  if (name === "NotAllowedError" || name === "SecurityError")
+    return "Your browser is blocking the microphone for Bookwyrm. Click the icon left of the address bar, allow the microphone, then reload the page.";
+  if (name === "NotFoundError" || name === "OverconstrainedError")
+    return "No microphone was found. Plug one in or turn it on, then try again, or type instead.";
+  if (name === "NotReadableError" || name === "AbortError")
+    return "Another app is using your microphone. Close it or end its call, then try again, or type instead.";
+  return "Bookwyrm can't use your microphone. Allow it in your browser, or type instead.";
+}
+
 export const voiceSupported = () => typeof window !== "undefined" && !!navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== "undefined";
 
 /** Records one clip at a time and returns the server's verbatim transcript (fillers, restarts and pauses kept). The audio is never kept. */
@@ -88,8 +99,8 @@ export function useDictation(sid: string, maxSeconds: number, onText: (field: "a
       rec.current = r; startedAt.current = Date.now();
       r.start(1000);
       setField(f); setState("recording"); setElapsed(0);
-    } catch {
-      onError("Bookwyrm can't use your microphone. Allow it in your browser, or type instead.");
+    } catch (e: any) {
+      onError(micErrorMessage(e?.name));
     }
   }, [state, upload, onError]);
 
