@@ -1,5 +1,6 @@
 "use client";
 import { motion } from "framer-motion";
+import { SchedulePicker } from "@/components/schedule-picker";
 import { ArrowDownUp, BookOpen, CalendarPlus, Check, Download, FileSpreadsheet, Maximize2, Plus, RefreshCw, Settings, Trash2, UserMinus, Users, X } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -179,7 +180,7 @@ function ClassSettings({ k, onSaved }: any) {
         <h3 className="serif" style={{ fontSize: 18 }}>Details</h3>
         <Field label="Class name"><input className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
         <Field label="Subject"><select className="select" value={f.subject} onChange={(e) => setF({ ...f, subject: e.target.value })}><option>English</option><option>Social Studies</option></select></Field>
-        <Field label="Schedule"><input className="input" value={f.schedule} onChange={(e) => setF({ ...f, schedule: e.target.value })} /></Field>
+        <div className="field"><span className="field-label">Meeting time</span><SchedulePicker value={f.schedule} onChange={(v) => setF((x: any) => ({ ...x, schedule: v }))} /></div>
         <div><Button variant="primary" onClick={() => save()}>Save changes</Button></div>
       </Card>
       <Card className="stack">

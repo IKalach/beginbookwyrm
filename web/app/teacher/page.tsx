@@ -3,11 +3,13 @@ import { ArrowUpRight, BookOpen, CheckCheck, ClipboardCheck, Clock, GraduationCa
 import Link from "next/link";
 import { fmtDate, initials, plural, rel } from "@/lib/api";
 import { useLoad } from "@/lib/hooks";
+import { DeletionRequests } from "@/components/deletion-requests";
 import { useAuth, useCrumbs } from "@/components/shell";
 import { Badge, Button, Card, Counter, Empty, PageHead, Skeleton, Stagger } from "@/components/ui";
 
 const ACTION: Record<string, string> = {
   rating_override: "Changed a rating", grade_approved: "Approved a grade", attempt_reset: "Granted a new attempt", outcome_new_version: "Saved a new outcome version",
+  deletion_requested: "Account deletion requested", deletion_approved: "Approved an account deletion", deletion_declined: "Declined an account deletion", deletion_cancelled: "Deletion request cancelled",
 };
 
 function greeting() {
@@ -106,6 +108,7 @@ export default function TeacherHome() {
         </div>
 
         <aside className="stack sticky" style={{ gap: 32 }}>
+          <DeletionRequests />
           <section>
             <div className="section-title"><h2>Recent activity</h2></div>
             <Card>

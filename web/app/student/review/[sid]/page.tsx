@@ -3,18 +3,27 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ArrowUp, BookOpen, Brain, CheckCircle2, ChevronDown, CircleHelp, ClipboardX, Flag, Hourglass, Lightbulb, Play, Send, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { api, initials } from "@/lib/api";
 import { useLoad } from "@/lib/hooks";
 import { useAuth, useCrumbs } from "@/components/shell";
-import { Badge, Button, Card, Modal, Ring, Seg, Skeleton, Switch, Wyrm, useToast } from "@/components/ui";
-import { CONFIDENCE, MicButton, SpeakButton, confidenceLabel, speak, useDictation, voiceSupported } from "@/components/think-aloud";
+import { Badge, Button, Card, Modal, Ring, Seg, Skeleton, Wyrm, useToast } from "@/components/ui";
+import { ParagraphRefs } from "@/components/paragraph-refs";
+import { CONFIDENCE, MicButton, SpeakButton, confidenceLabel, useDictation, voiceSupported } from "@/components/think-aloud";
 
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
-function Reveal({ text, animate }: { text: string; animate: boolean }) {
-  if (!animate) return <>{text}</>;
+function Reveal({ text, animate, children }: { text: string; animate: boolean; children?: React.ReactNode }) {
   const words = text.split(" ");
+  // once the words have appeared, show the finished question (with its paragraph references)
+  const [done, setDone] = useState(!animate);
+  useEffect(() => {
+    if (!animate) { setDone(true); return; }
+    setDone(false);
+    const t = setTimeout(() => setDone(true), words.length * 12 + 260);
+    return () => clearTimeout(t);
+  }, [animate, text, words.length]);
+  if (done) return <>{children ?? text}</>;
   return (
     <motion.span initial="h" animate="s" variants={{ s: { transition: { staggerChildren: 0.012 } } }} aria-label={text}>
       {words.map((w, i) => (
@@ -32,13 +41,13 @@ export default function ReviewSession() {
   const router = useRouter();
   const toast = useToast();
   const { data: s, setData: setS, reload } = useLoad<any>(`/reviews/session/${sid}`);
+  // the reading itself (never outcomes or rubric), so a question's "paragraph 3" can show that paragraph
+  const { data: reading } = useLoad<any>(s?.assignment_id ? `/reader/${s.assignment_id}` : null);
   const [text, setText] = useState("");
   const [thinking, setThinking] = useState("");
   const [showThinking, setShowThinking] = useState(true);
   const [confidence, setConfidence] = useState<string>("");
   const [canVoice, setCanVoice] = useState(false);
-  const [voiceMode, setVoiceMode] = useState(false);  // US-26: speak answers and hear questions; on and off at any time
-  const spoken = useRef(-1);
   const used = useRef({ voice: false, typed: false });
   const thinkArea = useRef<HTMLTextAreaElement>(null);
   const [sending, setSending] = useState(false);
@@ -55,18 +64,10 @@ export default function ReviewSession() {
 
   useEffect(() => {
     setCanVoice(voiceSupported());
-    const saved = localStorage.getItem("bw_voice_mode");
-    setVoiceMode(saved != null ? saved === "1" : !!user?.read_aloud);
-  }, [user?.read_aloud]);
-  const toggleVoice = (on: boolean) => { setVoiceMode(on); localStorage.setItem("bw_voice_mode", on ? "1" : "0"); if (!on) window.speechSynthesis?.cancel(); };
-  const mic = voiceMode && s?.voice_allowed && canVoice;
-  /* voice mode reads each new question aloud with the browser's own voice */
-  useEffect(() => {
-    const turns = s?.turns ?? [];
-    const last = turns.length - 1;
-    if (!voiceMode || s?.status !== "active" || last < 0 || turns[last].role !== "ai" || spoken.current === last) return;
-    spoken.current = last; speak(turns[last].text);
-  }, [s?.turns, s?.status, voiceMode]);
+  }, []);
+  // US-26: the microphone is always there when the school allows voice; nothing to switch on
+  const mic = s?.voice_allowed && canVoice;
+  // questions are read aloud only when the student presses the speaker button next to them
   /* US-27: a dropped connection is logged for the teacher; the transcript and timer come back from the server on reconnect */
   useEffect(() => {
     if (s?.status !== "active") return;
@@ -196,7 +197,7 @@ export default function ReviewSession() {
               <motion.div key={i} className={`msg ${t.role === "ai" ? "ai" : "me"}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }}>
                 {t.role === "ai" ? <span className="who"><Wyrm size={20} /></span> : <span className="avatar" style={{ width: 32, height: 32, fontSize: 11 }}>{initials(user?.name ?? "")}</span>}
                 <div className="bubble">
-                  {t.role === "ai" ? <><Reveal text={t.text} animate={i === fresh} /><SpeakButton text={t.text} /></> : t.text}
+                  {t.role === "ai" ? <><Reveal text={t.text} animate={i === fresh}><ParagraphRefs text={t.text} passages={reading?.passages} aid={s.assignment_id} /></Reveal><SpeakButton text={t.text} /></> : t.text}
                   {t.role === "student" && (t.thinking || t.confidence != null) && (
                     <details className="thought">
                       <summary><Brain size={14} />Your thinking{t.confidence != null && <span className="thought-conf">{confidenceLabel(t.confidence)}</span>}</summary>
@@ -210,7 +211,7 @@ export default function ReviewSession() {
               {sending && (
                 <motion.div className="msg ai" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
                   <span className="who"><Wyrm size={20} /></span>
-                  <div className="bubble thinking" style={{ fontFamily: "var(--sans)", fontSize: 14 }}><span className="dots"><i /><i /><i /></span><span className="shimmer-text">Reading your answer against the text</span></div>
+                  <div className="bubble thinking" style={{ fontFamily: "var(--sans)", fontSize: 14 }}><span className="shimmer-text">Reading your answer against the text…</span></div>
                 </motion.div>
               )}
             </AnimatePresence>
@@ -237,7 +238,7 @@ export default function ReviewSession() {
                       onChange={(e) => { used.current.typed = true; setThinking(e.target.value); e.target.style.height = "auto"; e.target.style.height = `${e.target.scrollHeight}px`; }} />
                     {mic && (
                       <MicButton label="Say your thinking out loud" active={dict.state === "recording" && dict.field === "thinking"} busy={dict.state === "transcribing" && dict.field === "thinking"}
-                        disabled={sending || (dict.state !== "idle" && dict.field !== "thinking")} elapsed={dict.elapsed} onStart={() => dict.start("thinking")} onStop={dict.stop} />
+                        disabled={sending || (dict.state !== "idle" && dict.field !== "thinking")} elapsed={dict.elapsed} level={dict.level} onStart={() => dict.start("thinking")} onStop={dict.stop} />
                     )}
                   </div>
                 )}
@@ -249,12 +250,11 @@ export default function ReviewSession() {
                   onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }} />
                 {mic && (
                   <MicButton label="Say your answer" active={dict.state === "recording" && dict.field === "answer"} busy={dict.state === "transcribing" && dict.field === "answer"}
-                    disabled={sending || (dict.state !== "idle" && dict.field !== "answer")} elapsed={dict.elapsed} onStart={() => dict.start("answer")} onStop={dict.stop} />
+                    disabled={sending || (dict.state !== "idle" && dict.field !== "answer")} elapsed={dict.elapsed} level={dict.level} onStart={() => dict.start("answer")} onStop={dict.stop} />
                 )}
                 <Button variant="primary" icon={ArrowUp} aria-label="Send answer" onClick={() => send()} disabled={!text.trim() || sending || dict.state !== "idle"} style={{ width: 44, height: 44, padding: 0, borderRadius: 14 }} />
               </div>
               <div className="confidence-row">
-                {s.voice_allowed && canVoice && <label className="row" style={{ gap: 8, fontSize: 13 }}><Switch checked={voiceMode} onChange={toggleVoice} label="Voice mode" />Voice mode</label>}
                 <span className="label">How sure are you?</span>
                 <Seg label="How sure are you?" value={confidence} options={CONFIDENCE} onChange={(v) => setConfidence(v === confidence ? "" : v)} />
                 <span className="spacer" />
@@ -285,7 +285,7 @@ export default function ReviewSession() {
           <Card className="stack">
             <div className="row"><Lightbulb size={16} color="var(--ember)" /><span className="label">Stuck?</span></div>
             <p className="muted" style={{ fontSize: 14 }}>Say what you noticed, even if you&rsquo;re unsure. &ldquo;I think&hellip; because in paragraph&hellip;&rdquo; is a great start. Thinking out loud helps: your reasoning counts, not just your final answer. If you really don&rsquo;t know, say so. That&rsquo;s not a wrong answer.</p>
-            <Link href={`/student/read/${s.assignment_id}`} target="_blank" style={{ fontSize: 14, fontWeight: 600 }}>Look back at the reading</Link>
+            <Link href={`/student/read/${s.assignment_id}`} target="_blank" style={{ fontSize: 14, fontWeight: 600, display: "inline-block", padding: "4px 0" }}>Look back at the reading</Link>
           </Card>
         </div>
       </div>

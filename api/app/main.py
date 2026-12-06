@@ -5,7 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from .config import get_settings
 from .db import Base, SessionLocal, engine
-from .routers import assignments, auth, classes, quality, student, teacher
+from .routers import assignments, auth, authoring, classes, quality, student, teacher
 
 @asynccontextmanager
 async def lifespan(_app):
@@ -20,7 +20,7 @@ async def lifespan(_app):
 app = FastAPI(lifespan=lifespan, title="Bookwyrm API", version="1.0.0", description="AI-guided Socratic reading review for high school English and social studies.")
 app.add_middleware(CORSMiddleware, allow_origins=[o.strip() for o in get_settings().cors_origins.split(",")], allow_credentials=True,
                    allow_methods=["*"], allow_headers=["*"])
-for m in (auth, classes, assignments, student, teacher, quality):
+for m in (auth, classes, assignments, authoring, student, teacher, quality):
     app.include_router(m.r, prefix="/api")
 
 

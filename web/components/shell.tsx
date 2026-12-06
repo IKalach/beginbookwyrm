@@ -1,7 +1,8 @@
 "use client";
 import { AnimatePresence, motion } from "framer-motion";
+import { RoleIcon } from "@/components/role-icons";
 import {
-  Bell, BookOpen, ChevronRight, FileText, GraduationCap, LayoutDashboard, LifeBuoy, LogOut, Search, Table2, Shield, ShieldAlert, Sparkles, Users,
+  Bell, BookOpen, ChevronRight, Menu, X, FileText, GraduationCap, LayoutDashboard, LifeBuoy, LogOut, Search, Table2, Shield, ShieldAlert, Sparkles, Users,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -65,6 +66,14 @@ export function Shell({ role, children }: { role: "teacher" | "student"; childre
   const path = usePathname();
   const [palette, setPalette] = useState(false);
   const [alerts, setAlerts] = useState(0);
+  const [navOpen, setNavOpen] = useState(false);  // the sidebar is a drawer on tablets and phones
+  useEffect(() => setNavOpen(false), [path]);
+  useEffect(() => {
+    if (!navOpen) return;
+    const k = (e: KeyboardEvent) => e.key === "Escape" && setNavOpen(false);
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, [navOpen]);
 
   useEffect(() => {
     if (!ready) return;
@@ -96,8 +105,10 @@ export function Shell({ role, children }: { role: "teacher" | "student"; childre
     <>
       <Atmosphere />
       <div className="shell">
-        <aside className="side">
+        {navOpen && <div className="side-backdrop" onClick={() => setNavOpen(false)} aria-hidden />}
+        <aside className={`side ${navOpen ? "open" : ""}`} id="side-nav">
           <div className="side-inner">
+            <button className="icon-btn side-close" onClick={() => setNavOpen(false)} aria-label="Close menu"><X /></button>
             <Link href={`/${role}`} className="brand">
               <Wyrm size={36} />
               <div>
@@ -123,7 +134,7 @@ export function Shell({ role, children }: { role: "teacher" | "student"; childre
                 <div className="avatar">{initials(user.name)}</div>
                 <div style={{ minWidth: 0 }}>
                   <div className="me-name">{user.name}</div>
-                  <div className="me-role">{user.role}</div>
+                  <div className="me-role role-line"><RoleIcon role={user.role} size={12} />{user.role}</div>
                 </div>
                 <button className="icon-btn" style={{ marginLeft: "auto", width: 34, height: 34 }} onClick={logout} aria-label="Sign out" title="Sign out"><LogOut /></button>
               </div>
@@ -132,6 +143,7 @@ export function Shell({ role, children }: { role: "teacher" | "student"; childre
         </aside>
         <main className="main" id="main">
           <header className="top">
+            <button className="icon-btn menu-btn" onClick={() => setNavOpen(true)} aria-label="Open menu" aria-expanded={navOpen} aria-controls="side-nav"><Menu /></button>
             <div className="crumbs" aria-label="Breadcrumb">
               {crumbs.map((c, i) => (
                 <React.Fragment key={i}>
@@ -146,11 +158,12 @@ export function Shell({ role, children }: { role: "teacher" | "student"; childre
             {role === "teacher" && (
               <Link href="/teacher/alerts" className="icon-btn" aria-label={`Safety alerts: ${alerts}`}>
                 <Bell />
-                {alerts > 0 && <span className="dot" />}
+                {alerts > 0 && <span className="count tnum" aria-hidden>{alerts > 9 ? "9+" : alerts}</span>}
               </Link>
             )}
           </header>
-          {children}
+          {/* fade only, never slide: a moving page head drew over the text around it while it settled */}
+          <div key={path} className="page-fade">{children}</div>
         </main>
       </div>
       <Palette open={palette} onClose={() => setPalette(false)} role={role} />

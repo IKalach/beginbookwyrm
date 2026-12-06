@@ -1,6 +1,7 @@
 "use client";
 /* US-04 first-time teacher tutorial (ST-04) and US-03 / US-08 class QR code (ST-03, ST-06). */
 import { ArrowRight, GraduationCap, SkipForward } from "lucide-react";
+import { SchedulePicker } from "@/components/schedule-picker";
 import qrcode from "qrcode-generator";
 import { useMemo, useState } from "react";
 import { api } from "@/lib/api";
@@ -56,7 +57,7 @@ export function TeacherTutorial({ open, onClose }: { open: boolean; onClose: () 
         <div className="stack">
           <Field label="Class name"><input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="English 10, Period 2" autoFocus /></Field>
           <Field label="Subject"><input className="input" value={subject} onChange={(e) => setSubject(e.target.value)} /></Field>
-          <Field label="Meeting time"><input className="input" value={schedule} onChange={(e) => setSchedule(e.target.value)} placeholder="Mon and Wed, 9:00 AM" /></Field>
+          <div className="field"><span className="field-label">Meeting time</span><SchedulePicker value={schedule} onChange={setSchedule} /></div>
         </div>
       ),
       footer: <><Button variant="ghost" onClick={() => done()}>Skip the tutorial</Button><Button variant="primary" icon={GraduationCap} loading={busy} disabled={!name.trim() || !subject.trim() || !schedule.trim()} onClick={create}>Create class and finish</Button></>,

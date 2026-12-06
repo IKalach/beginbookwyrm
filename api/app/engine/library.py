@@ -1,0 +1,187 @@
+"""Project Gutenberg as a free library of public-domain texts.
+
+Search uses gutenberg.org's own catalogue search, with Gutendex (https://gutendex.com, an open JSON mirror of the
+catalogue) only as a fallback, because Gutendex is often slow or down. The book text and its title and author come
+from gutenberg.org's plain-text file. We strip Project Gutenberg's header and footer (its licence allows that for
+public-domain works once the trademark is removed) and offer the chapters so a teacher can assign one part.
+Nothing about students or teachers is sent: only the search words and the book id.
+"""
+import re
+from collections import OrderedDict
+
+import httpx
+
+SEARCH = "https://www.gutenberg.org/ebooks/search/"
+CATALOGUE = "https://gutendex.com/books/"
+TEXT_URL = "https://www.gutenberg.org/cache/epub/{id}/pg{id}.txt"
+HEADERS = {"User-Agent": "Bookwyrm-classroom-reader/1.0"}
+TIMEOUT = 20.0
+FALLBACK_TIMEOUT = 8.0
+BOOKLINK = re.compile(r'<li class="booklink">(.*?)</li>', re.S)
+_cache: "OrderedDict[int, dict]" = OrderedDict()
+
+CHAPTER = re.compile(r"^\s*((?:CHAPTER|Chapter|BOOK|Book|PART|Part|STAVE|Stave|ACT|Act|LETTER|Letter)\s+[IVXLCDM\d]+\b[^\n]{0,80}|[IVXLC]{1,7}\.\s*[^\n]{0,60})\s*$", re.M)
+
+
+class LibraryError(Exception):
+    pass
+
+
+def _get(url: str, timeout: float = TIMEOUT, **params) -> httpx.Response:
+    try:
+        r = httpx.get(url, params=params or None, headers=HEADERS, timeout=timeout, follow_redirects=True)
+    except httpx.HTTPError as e:
+        raise LibraryError(str(e)) from e
+    if r.status_code != 200:
+        raise LibraryError(f"HTTP {r.status_code}")
+    return r
+
+
+def _book(b: dict) -> dict:
+    authors = [a.get("name", "") for a in b.get("authors", [])]
+    # Gutenberg writes "Poe, Edgar Allan"; show "Edgar Allan Poe"
+    nice = [" ".join(reversed([x.strip() for x in n.split(",", 1)])) if "," in n else n for n in authors]
+    fmts = b.get("formats", {})
+    return {"id": b["id"], "title": b.get("title", "").strip(), "author": ", ".join(nice), "subjects": b.get("subjects", [])[:4],
+            "languages": b.get("languages", []), "downloads": b.get("download_count", 0),
+            "has_text": any(k.startswith("text/plain") for k in fmts), "formats": fmts}
+
+
+def _unescape(t: str) -> str:
+    import html
+    return html.unescape(re.sub(r"<[^>]+>", "", t)).strip()
+
+
+def _search_gutenberg(q: str, page: int) -> dict:
+    """Parse gutenberg.org's search results page: one <li class="booklink"> per book."""
+    r = _get(SEARCH, query=q.strip(), start_index=(max(1, page) - 1) * 25 + 1)
+    page_html = r.content.decode("utf-8", "ignore")
+    books = []
+    for item in BOOKLINK.findall(page_html):
+        m = re.search(r'href="/ebooks/(\d+)"', item)
+        title = re.search(r'<span class="title">(.*?)</span>', item, re.S)
+        if not m or not title:
+            continue
+        sub = re.search(r'<span class="subtitle">(.*?)</span>', item, re.S)
+        dl = re.search(r'<span class="extra">\s*([\d,]+)\s*download', item)
+        books.append({"id": int(m.group(1)), "title": _unescape(title.group(1)), "author": _unescape(sub.group(1)) if sub else "",
+                      "subjects": [], "languages": ["en"], "downloads": int(dl.group(1).replace(",", "")) if dl else 0, "has_text": True})
+    return {"count": len(books), "results": books, "has_more": "start_index=" in page_html and len(books) >= 25}
+
+
+def _search_gutendex(q: str, page: int) -> dict:
+    r = _get(CATALOGUE, timeout=FALLBACK_TIMEOUT, search=q.strip(), languages="en", page=max(1, page))
+    data = r.json()
+    books = [_book(b) for b in data.get("results", []) if not b.get("copyright")]
+    for b in books:
+        b.pop("formats", None)
+    return {"count": data.get("count", 0), "results": [b for b in books if b["has_text"]], "has_more": bool(data.get("next"))}
+
+
+def search(q: str, page: int = 1) -> dict:
+    try:
+        res = _search_gutenberg(q, page)
+        if res["results"]:
+            return res
+    except LibraryError:
+        pass
+    return _search_gutendex(q, page)
+
+
+def strip_boilerplate(raw: str) -> str:
+    text = raw.replace("\r\n", "\n").replace("﻿", "")
+    start = re.search(r"\*\*\*\s*START OF (?:THE|THIS) PROJECT GUTENBERG E(?:BOOK|TEXT)[^\n]*\*\*\*", text, re.I)
+    end = re.search(r"\*\*\*\s*END OF (?:THE|THIS) PROJECT GUTENBERG E(?:BOOK|TEXT)", text, re.I)
+    if start:
+        text = text[start.end():]
+        end = re.search(r"\*\*\*\s*END OF (?:THE|THIS) PROJECT GUTENBERG E(?:BOOK|TEXT)", text, re.I)
+    if end:
+        text = text[:end.start()]
+    # drop the producer credit lines that sit just after the start marker
+    text = re.sub(r"\A\s*(?:Produced by|E-text prepared by|Transcribed from)[^\n]*(?:\n[^\n]+)*\n\s*\n", "", text)
+    return text.strip()
+
+
+CAPS_TITLE = re.compile(r"(?:^|\n)[ \t]*\n[ \t]*([A-Z][A-Z0-9 ,.'’\-—:;!?&]{3,80})[ \t]*\n[ \t]*\n")
+
+
+SMALL = {"a", "an", "and", "as", "at", "but", "by", "for", "in", "of", "on", "or", "the", "to", "with"}
+
+
+def _nice_title(caps: str) -> str:
+    """'LANDOR'S COTTAGE' -> "Landor's Cottage", 'VOLUME II' -> 'Volume II', 'THE FALL OF THE HOUSE' -> 'The Fall of the House'."""
+    out = []
+    for i, w in enumerate(caps.split()):
+        core = w.strip(".,;:!?—-")
+        if re.fullmatch(r"[IVXLC]+", core):
+            out.append(w)
+        elif i and w.lower() in SMALL:
+            out.append(w.lower())
+        else:
+            out.append(re.sub(r"[^\W\d_][\w’']*", lambda m: m.group(0)[:1].upper() + m.group(0)[1:].lower(), w))
+    return " ".join(out)
+
+
+def _sections(text: str, marks: list[tuple[int, int, str]]) -> list[dict]:
+    """Turn heading positions into sections, skipping table-of-contents runs (headings with little text between)."""
+    out = []
+    for i, (start, head_end, title) in enumerate(marks):
+        end = marks[i + 1][0] if i + 1 < len(marks) else len(text)
+        if end - head_end < 400:
+            continue
+        out.append({"title": title, "start": start, "end": end, "words": len(text[head_end:end].split())})
+    # A heading that comes back later was a contents-page entry (e.g. the last "ACT V" before the cast list and prologue
+    # of a play): what follows it is the book's opening pages, not that part.
+    later = [x["title"].lower() for x in out]
+    for i, sec in enumerate(out):
+        if sec["title"].lower() in later[i + 1:]:
+            sec["title"] = "Opening pages"
+    return out
+
+
+def chapters(text: str) -> list[dict]:
+    """Chapter headings with character offsets, so the teacher can assign one part of a long book.
+    Novels use "CHAPTER I"-style headings; anthologies (e.g. a volume of Poe's tales) put each title on its own line in capitals."""
+    named, roman = [], []
+    for m in CHAPTER.finditer(text):
+        (roman if re.match(r"[IVXLC]{1,7}\.", m.group(1)) else named).append((m.start(), m.end(), m.group(1).strip()))
+    out = _sections(text, named)
+    if len(out) >= 2:
+        return out
+    caps = []
+    for m in CAPS_TITLE.finditer(text):
+        title = m.group(1).strip().rstrip(".")
+        if len(title.split()) > 12 or sum(c.isalpha() for c in title) < 4:
+            continue
+        caps.append((m.start(1), m.end(1), _nice_title(title) if title.isupper() else title))
+    out = _sections(text, caps)
+    if len(out) >= 2:
+        return out
+    out = _sections(text, roman)
+    return out if len(out) >= 2 else []
+
+
+def header_field(raw: str, name: str) -> str:
+    m = re.search(rf"^{name}:\s*(.+(?:\n[ \t]+.+)*)", raw[:6000], re.M)
+    return re.sub(r"\s+", " ", m.group(1)).strip() if m else ""
+
+
+def fetch_book(book_id: int) -> dict:
+    """The plain text straight from gutenberg.org; title and author come from the file's own header."""
+    if book_id in _cache:
+        _cache.move_to_end(book_id)
+        return _cache[book_id]
+    raw = _get(TEXT_URL.format(id=book_id)).content.decode("utf-8", "ignore")
+    if re.search(r"copyrighted Project Gutenberg eBook", raw[:8000], re.I):
+        raise LibraryError("copyrighted")
+    text = strip_boilerplate(raw)
+    if len(text) < 40:
+        raise LibraryError("empty text")
+    title = header_field(raw, "Title") or f"Project Gutenberg book {book_id}"
+    author = header_field(raw, "Author")
+    book = {"id": book_id, "title": title, "author": author, "text": text, "chapters": chapters(text), "words": len(text.split()),
+            "source": f"https://www.gutenberg.org/ebooks/{book_id}"}
+    _cache[book_id] = book
+    while len(_cache) > 12:
+        _cache.popitem(last=False)
+    return book

@@ -13,7 +13,7 @@ from app import clock
 from app.db import SessionLocal
 from app.engine.guardrails import classify
 from app.engine.kappa import weighted_kappa
-from app.models import Outcome, PromptLog, Rating, ReviewSession, User
+from app.models import AuditLog, Outcome, PromptLog, Rating, ReviewSession, User
 from conftest import ANSWERS, PASSAGE, finish_review, setup_class_with_student, start_review, text_pdf
 from harness import PERSONAS, converse
 
@@ -648,15 +648,36 @@ def test_st30_student_data_protection(api):
     assert "S-" in logs
     s, su = api.student("Leaving Student"); api.join(s, k["join_code"])
     finish_review(api, s, a["id"])
-    api.call("POST", "/privacy/deletion-request", s)
+    # a student can't delete their own account: a parent or guardian must agree and a teacher must approve
+    assert api.call("POST", "/privacy/deletion-request", s, json={"guardian_name": "", "guardian_contact": ""}).status_code == 422
+    req = api.call("POST", "/privacy/deletion-request", s, json={"guardian_name": "Rosa Student", "guardian_contact": "555-0100"}).json()["request"]
+    assert req["status"] == "pending"
+    assert api.call("GET", "/auth/me", s).status_code == 200          # still signed in, nothing deleted yet
+    other, _ = api.teacher("Other Teacher")
+    assert api.call("POST", f"/teacher/deletion-requests/{req['id']}/approve", other,
+                    json={"guardian_confirmed": True, "consent_method": "phone call"}).status_code == 404   # not their student
+    assert [x["id"] for x in api.call("GET", "/teacher/deletion-requests", t).json()] == [req["id"]]
+    assert api.call("POST", f"/teacher/deletion-requests/{req['id']}/approve", t, json={"guardian_confirmed": False}).status_code == 422
+    s2, su2 = api.student("Staying Student"); api.join(s2, k["join_code"])
+    api.call("POST", "/privacy/deletion-request", s2, json={"guardian_name": "Guardian Two", "guardian_contact": "g2@mail.com"})
+    r = api.call("POST", f"/teacher/deletion-requests/{req['id']}/approve", t, json={"guardian_confirmed": True, "consent_method": "phone call"})
+    assert r.status_code == 200 and r.json()["request"]["status"] == "approved"
+    assert api.call("GET", "/auth/me", s).status_code in (401, 404)  # approved: signed out, purge clock started
+    with SessionLocal() as db:
+        assert db.query(AuditLog).filter_by(action="deletion_approved").count() == 1
     _admin(api)
     clock.advance(days=30, minutes=1)
-    admin_tok = api.call("POST", "/auth/login", json={"email": "admin@westbrook.k12.fl.us", "password": "admin-password-1"}).json()["token"]
-    assert api.call("POST", "/privacy/run-retention", admin_tok).json()["purged"] >= 1
+    assert api.call("POST", "/privacy/run-retention", _admin_login(api)).json()["purged"] == 1
+    with SessionLocal() as db:
+        assert db.get(User, su2["id"]) is not None                      # a request still waiting for approval never purges
     with SessionLocal() as db:
         assert db.query(ReviewSession).filter_by(student_id=su["id"]).count() == 0
     summary = api.call("GET", "/privacy/summary").json()["summary"]
     assert "What Bookwyrm stores" in summary and "deletion" in summary.lower()
+
+
+def _admin_login(api):
+    return api.call("POST", "/auth/login", json={"email": "admin@westbrook.k12.fl.us", "password": "admin-password-1"}).json()["token"]
 
 
 def _admin(api):
@@ -749,7 +770,7 @@ def test_st35_voice_mode(api):
     t, k, s, su, a = setup_class_with_student(api)
     sid = start_review(api, s, a["id"])
     view = api.call("GET", f"/reviews/session/{sid}", s).json()
-    assert view["voice_allowed"] is True  # the student can switch voice mode on and off in the review
+    assert view["voice_allowed"] is True  # the review shows the microphone on both boxes; there is no switch
     r = api.call("POST", f"/reviews/session/{sid}/transcribe", s, files={"audio": ("clip.webm", b"\x1a\x45\xdf\xa3audio", "audio/webm")},
                  data={"field": "answer", "seconds": "5"})
     said = r.json()["text"]
