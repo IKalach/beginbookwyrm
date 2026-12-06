@@ -37,6 +37,7 @@ export function useDictation(sid: string, maxSeconds: number, onText: (field: "a
       form.append("audio", blob, `clip.${blob.type.includes("mp4") ? "m4a" : blob.type.includes("ogg") ? "ogg" : "webm"}`);
       form.append("field", f);
       form.append("seconds", String(Math.round(seconds * 10) / 10));
+      form.append("level", String(Math.round(peak.current * 1000) / 1000));
       const t = token.get();
       const res = await fetch(`/api/reviews/session/${sid}/transcribe`, { method: "POST", body: form, headers: t ? { Authorization: `Bearer ${t}` } : {} });
       const data = await res.json().catch(() => ({}));

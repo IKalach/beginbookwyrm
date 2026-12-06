@@ -102,16 +102,39 @@ def strip_boilerplate(raw: str) -> str:
     return text.strip()
 
 
-def chapters(text: str) -> list[dict]:
-    """Chapter headings with character offsets, so the teacher can assign one part of a long book."""
-    marks = [m for m in CHAPTER.finditer(text)]
-    # a table of contents lists every heading close together; keep the last run of headings that have text between them
+CAPS_TITLE = re.compile(r"(?:^|\n)[ \t]*\n[ \t]*([A-Z][A-Z0-9 ,.'’\-—:;!?&]{3,80})[ \t]*\n[ \t]*\n")
+
+
+def _sections(text: str, marks: list[tuple[int, int, str]]) -> list[dict]:
+    """Turn heading positions into sections, skipping table-of-contents runs (headings with little text between)."""
     out = []
-    for i, m in enumerate(marks):
-        end = marks[i + 1].start() if i + 1 < len(marks) else len(text)
-        if end - m.end() < 400:
+    for i, (start, head_end, title) in enumerate(marks):
+        end = marks[i + 1][0] if i + 1 < len(marks) else len(text)
+        if end - head_end < 400:
             continue
-        out.append({"title": m.group(1).strip(), "start": m.start(), "end": end, "words": len(text[m.end():end].split())})
+        out.append({"title": title, "start": start, "end": end, "words": len(text[head_end:end].split())})
+    return out
+
+
+def chapters(text: str) -> list[dict]:
+    """Chapter headings with character offsets, so the teacher can assign one part of a long book.
+    Novels use "CHAPTER I"-style headings; anthologies (e.g. a volume of Poe's tales) put each title on its own line in capitals."""
+    named, roman = [], []
+    for m in CHAPTER.finditer(text):
+        (roman if re.match(r"[IVXLC]{1,7}\.", m.group(1)) else named).append((m.start(), m.end(), m.group(1).strip()))
+    out = _sections(text, named)
+    if len(out) >= 2:
+        return out
+    caps = []
+    for m in CAPS_TITLE.finditer(text):
+        title = m.group(1).strip().rstrip(".")
+        if len(title.split()) > 12 or sum(c.isalpha() for c in title) < 4:
+            continue
+        caps.append((m.start(1), m.end(1), title.title() if title.isupper() else title))
+    out = _sections(text, caps)
+    if len(out) >= 2:
+        return out
+    out = _sections(text, roman)
     return out if len(out) >= 2 else []
 
 

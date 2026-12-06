@@ -117,6 +117,15 @@ def test_gutenberg_search_and_book(api, fake_gutenberg):
     assert r.status_code == 422 and "copyright" in r.json()["detail"]
 
 
+def test_anthology_titles_become_parts():
+    """A volume of tales has each title on its own line in capitals, not "Chapter N"."""
+    body = ("The old man slept and the lantern burned low while the narrator waited in the dark. " * 10 + "\n\n") * 2
+    text = "CONTENTS\n\nTHE TELL-TALE HEART\n\nTHE BLACK CAT\n\n\nTHE TELL-TALE HEART.\n\n" + body + "\nTHE BLACK CAT.\n\nI.\n\n" + body + "\nII.\n\n" + body
+    parts = library.chapters(text)
+    assert [p["title"] for p in parts] == ["The Tell-Tale Heart", "The Black Cat"]
+    assert "lantern" in text[parts[0]["start"]:parts[0]["end"]]
+
+
 def test_search_falls_back_to_gutendex(api, monkeypatch):
     t, _ = api.teacher()
 

@@ -15,8 +15,46 @@ from .providers import GeminiProvider, MockProvider, get_provider
 DEEPGRAM_URL = "https://api.deepgram.com/v1/listen"
 
 
+SILENCE_RMS = 0.02  # same threshold as the browser's level meter (0 to 1 scale)
+
+
 class TranscriptionError(Exception):
     pass
+
+
+def is_silent(audio: bytes, mime: str, level: float | None) -> bool:
+    """True when the clip has no speech, so it never reaches a model that might invent words for it.
+    Uses the browser's measured level when sent, and measures WAV clips itself."""
+    if level is not None and level < SILENCE_RMS:
+        return True
+    if mime in ("audio/wav", "audio/x-wav"):
+        rms = pcm_wav_rms(audio)
+        return rms is not None and rms < SILENCE_RMS
+    return False
+
+
+def pcm_wav_rms(audio: bytes) -> float | None:
+    import io
+    import struct
+    import wave
+    try:
+        with wave.open(io.BytesIO(audio)) as w:
+            if w.getsampwidth() != 2:
+                return None
+            frames = w.readframes(w.getnframes())
+    except (wave.Error, EOFError):
+        return None
+    n = len(frames) // 2
+    if not n:
+        return 0.0
+    samples = struct.unpack(f"<{n}h", frames[: n * 2])
+    # loudest 100 ms window, like the browser meter's peak
+    win = max(1, min(n, 1600))
+    best = 0.0
+    for i in range(0, n, win):
+        chunk = samples[i:i + win]
+        best = max(best, (sum(x * x for x in chunk) / len(chunk)) ** 0.5 / 32768)
+    return best
 
 
 class DeepgramTranscriber:

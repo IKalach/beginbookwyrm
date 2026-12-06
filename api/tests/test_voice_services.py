@@ -99,3 +99,36 @@ def test_gemini_answer_without_speech_gives_no_words():
     assert parse_transcript('{"speech": false, "text": "So, um, the main character, like..."}') == {"text": "", "pauses": 0}
     assert parse_transcript('```json\n{"speech": true, "text": "Um, he hears it [pause] so he is guilty."}\n```') == {"text": "Um, he hears it [pause] so he is guilty.", "pauses": 1}
     assert parse_transcript("not json at all") == {"text": "", "pauses": 0}
+
+
+def _wav(amplitude: int, seconds: float = 1.0, rate: int = 16000) -> bytes:
+    import io, math, struct, wave  # noqa: E401
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(rate)
+        w.writeframes(b"".join(struct.pack("<h", int(amplitude * math.sin(i / 8))) for i in range(int(rate * seconds))))
+    return buf.getvalue()
+
+
+def test_silent_clips_never_reach_the_model(api, settings, monkeypatch):
+    """A model asked to transcribe silence can invent a whole answer, so silence is caught before any service is called."""
+    calls = []
+
+    class Fake:
+        name = "fake"
+
+        def transcribe(self, audio, mime):
+            calls.append(mime)
+            return {"text": "Okay, so, um, the main character is upset.", "pauses": 0}
+    monkeypatch.setattr(tr, "get_transcriber", lambda: Fake())
+    t, k, s, su, a = setup_class_with_student(api)
+    sid = start_review(api, s, a["id"])
+    send = lambda audio, mime, **extra: api.call("POST", f"/reviews/session/{sid}/transcribe", s, data={"field": "thinking", **extra},  # noqa: E731
+                                                 files={"audio": ("clip", audio, mime)}).json()
+    assert send(_wav(0), "audio/wav") == {"text": "", "field": "thinking", "silent": True}
+    assert send(_wav(200), "audio/wav")["text"] == ""            # room hiss, well under the threshold
+    assert send(b"\x1aE\xdf\xa3opus", "audio/webm", level="0.004")["text"] == ""  # the browser measured silence
+    assert calls == []
+    assert send(_wav(9000), "audio/wav")["text"].startswith("Okay")  # speech-level audio goes through
+    assert send(b"\x1aE\xdf\xa3opus", "audio/webm", level="0.2")["text"].startswith("Okay")
+    assert calls == ["audio/wav", "audio/webm"]

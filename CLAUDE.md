@@ -31,7 +31,7 @@ docs/               ARCHITECTURE, API (+ openapi.json), DESIGN, STATUS, course d
 # backend
 cd api && pip install -r requirements.txt
 uvicorn app.main:app --reload --port 8000          # http://localhost:8000/docs
-pytest -q                                          # 58 tests, offline, about a minute
+pytest -q                                          # 60 tests, offline, about a minute
 
 # frontend
 cd web && npm install && npm run dev               # http://localhost:3000
@@ -56,7 +56,7 @@ Demo logins (seeded on first start): teacher `ms.smith@westbrook.k12.fl.us` / `b
 - **Safety path.** Risk language (`guardrails.SAFETY`) creates a `SafetyAlert`, shows 988 and trusted-adult resources, and sets `exclude_auto_grading`. Do not weaken this.
 - **Guardrails.** Answer requests and prompt manipulation are refused and logged as `IntegrityEvent`s. `test_st20` requires at least 29 of the 30 red-team prompts to be blocked; also check that normal story answers are not blocked.
 - **Provider adapter.** New model vendors implement `Provider.turn()`, `Provider.score()`, `Provider.transcribe()`, `Provider.draft()` and `Provider.complete()` in `engine/providers.py` and return the same JSON shapes. Keep `MockProvider` deterministic.
-- **Authoring help.** The AI only suggests outcomes, rubric text, terms and checkpoints (`routers/authoring.py`); nothing is saved unless the teacher asks. Outcomes follow Bloom's revised taxonomy with one measurable verb (`AUTHOR_SYSTEM`). The free library is Project Gutenberg through Gutendex (`engine/library.py`): only search words and book ids leave the server, and tests stub it.
+- **Authoring help.** The AI only suggests outcomes, rubric text, terms and checkpoints (`routers/authoring.py`); nothing is saved unless the teacher asks. Outcomes follow Bloom's revised taxonomy with one measurable verb (`AUTHOR_SYSTEM`). The free library is Project Gutenberg, searched on gutenberg.org with Gutendex as fallback (`engine/library.py`): only search words and book ids leave the server, and tests stub it.
 - **No schema changes without a migration path.** Teachers' machines already have a `bookwyrm.db`; `create_all` won't add columns to it. Until Alembic exists, prefer features that need no new columns.
 - **Schema changes.** Tables are created with `Base.metadata.create_all` (no migrations yet). For a local schema change delete `api/bookwyrm.db`. Add Alembic before anything goes to production.
 - **TypeScript stays on 5.x.** Next 15 can't load TypeScript 7. Keep `typescript@5.9` in `web/package.json`.

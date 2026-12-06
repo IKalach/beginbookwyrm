@@ -172,7 +172,7 @@ AUDIO_TYPES = ("audio/webm", "audio/ogg", "audio/mp4", "audio/mpeg", "audio/wav"
 
 
 @r.post("/reviews/session/{sid}/transcribe")
-async def transcribe(sid: str, audio: UploadFile = File(...), field: str = Form("thinking"), seconds: float = Form(0.0),
+async def transcribe(sid: str, audio: UploadFile = File(...), field: str = Form("thinking"), seconds: float = Form(0.0), level: float | None = Form(None),
                      user: User = Depends(student), db: Session = Depends(get_db)):
     """Turn one dictated clip into a verbatim transcript (fillers, restarts and pauses kept). The audio is not stored.
     The transcript is returned for the student to check, and kept so the teacher can see what was said."""
@@ -191,6 +191,9 @@ async def transcribe(sid: str, audio: UploadFile = File(...), field: str = Form(
     if len(data) > st.max_voice_mb * 1024 * 1024 or seconds > st.max_voice_seconds + 5:
         raise HTTPException(413, f"That recording is too long. Keep each clip under {st.max_voice_seconds // 60} minutes.")
     from ..engine import transcribe as speech
+    if speech.is_silent(data, mime, level):
+        del data
+        return {"text": "", "field": field, "silent": True}
     try:
         res = speech.get_transcriber().transcribe(data, mime)
     except Exception:
