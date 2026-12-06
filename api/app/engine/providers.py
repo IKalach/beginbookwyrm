@@ -108,7 +108,7 @@ class Provider:
 class GeminiProvider(Provider):
     name = "gemini"
 
-    def __init__(self, api_key: str, chat_model: str, scoring_model: str, timeout: float):
+    def __init__(self, api_key: str, chat_model: str, scoring_model: str, timeout: float, transcribe_model: str = ""):
         from google import genai
         from google.genai import types
         self.types = types
@@ -116,6 +116,7 @@ class GeminiProvider(Provider):
         # authoring calls read long texts, so they get a longer timeout than the timed student conversation
         self.author_client = genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=int(max(timeout, 60) * 1000)))
         self.chat_model, self.scoring_model = chat_model, scoring_model
+        self.transcribe_model = transcribe_model or chat_model
 
     def _json(self, model: str, system: str, payload: dict, temperature: float, client=None) -> dict:
         cfg = self.types.GenerateContentConfig(system_instruction=system, temperature=temperature, response_mime_type="application/json")
@@ -143,7 +144,7 @@ class GeminiProvider(Provider):
     def transcribe(self, audio: bytes, mime: str) -> dict:
         part = self.types.Part.from_bytes(data=audio, mime_type=mime)
         cfg = self.types.GenerateContentConfig(system_instruction=TRANSCRIBE_SYSTEM, temperature=0.0)
-        res = self.client.models.generate_content(model=self.chat_model, contents=[part, "Transcribe this clip."], config=cfg)
+        res = self.client.models.generate_content(model=self.transcribe_model, contents=[part, "Transcribe this clip."], config=cfg)
         text = (res.text or "").strip()
         return {"text": text, "pauses": text.count("[pause]")}
 
@@ -342,7 +343,7 @@ def get_provider() -> Provider:
         if s.ai_provider == "gemini":
             if not s.gemini_api_key:
                 raise RuntimeError("AI_PROVIDER is gemini but GEMINI_API_KEY is empty in .env")
-            _cached = GeminiProvider(s.gemini_api_key, s.gemini_chat_model, s.gemini_scoring_model, s.ai_timeout_seconds)
+            _cached = GeminiProvider(s.gemini_api_key, s.gemini_chat_model, s.gemini_scoring_model, s.ai_timeout_seconds, s.gemini_transcribe_model)
         else:
             _cached = MockProvider()
     return _cached

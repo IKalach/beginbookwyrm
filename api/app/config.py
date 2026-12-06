@@ -16,6 +16,8 @@ class Settings(BaseSettings):
     gemini_api_key: str = ""
     gemini_chat_model: str = "gemini-3.5-flash"
     gemini_scoring_model: str = "gemini-3.5-flash"
+    # transcription is simple work, so it uses the cheapest Flash-Lite model (about a tenth of a cent per spoken minute)
+    gemini_transcribe_model: str = "gemini-3.1-flash-lite"
     ai_timeout_seconds: float = 12.0
     log_prompts: bool = True  # keeps a redacted prompt log for ST-30 (data protection) checks
     allow_test_clock: bool = False  # staging only: lets tests move time (ST-02, ST-08, ST-30)
@@ -32,6 +34,14 @@ class Settings(BaseSettings):
     voice_input_enabled: bool = True
     max_voice_seconds: int = 180
     max_voice_mb: float = 8.0
+    # Who turns a clip into text: "auto" uses Deepgram when DEEPGRAM_API_KEY is set, otherwise Gemini Flash-Lite
+    # (the cheaper option, and it needs no second account).
+    # "deepgram", "gemini" or "mock" force one. Deepgram requests opt out of its model-improvement program by default.
+    transcriber: str = "auto"
+    deepgram_api_key: str = ""
+    deepgram_model: str = "nova-3"
+    deepgram_mip_opt_out: bool = True
+    pause_seconds: float = 2.0
 
 
 @lru_cache

@@ -190,9 +190,9 @@ async def transcribe(sid: str, audio: UploadFile = File(...), field: str = Form(
     data = await audio.read(int(st.max_voice_mb * 1024 * 1024) + 1)
     if len(data) > st.max_voice_mb * 1024 * 1024 or seconds > st.max_voice_seconds + 5:
         raise HTTPException(413, f"That recording is too long. Keep each clip under {st.max_voice_seconds // 60} minutes.")
-    from ..engine.providers import get_provider
+    from ..engine import transcribe as speech
     try:
-        res = get_provider().transcribe(data, mime)
+        res = speech.get_transcriber().transcribe(data, mime)
     except Exception:
         raise HTTPException(503, "We couldn't transcribe that clip. Try again, or type instead.")
     finally:

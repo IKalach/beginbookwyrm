@@ -142,7 +142,7 @@ DATA_SUMMARY = """What Bookwyrm stores about students, and why
 - Accommodations set by the teacher: extended time and read-aloud. Used to apply them automatically.
 - Reading progress: which checkpoints were reviewed.
 - Review conversations: the questions, the student's answers, and what the student wrote or said while thinking out loud (with their self-rated confidence), saved after every answer.
-- Voice input (optional): when a student uses the microphone, the recording is sent to the AI provider only to be turned into text, then discarded. Bookwyrm keeps the word-for-word transcript, never the audio.
+- Voice input (optional): when a student uses the microphone, the recording is sent to the school's transcription service (Google Gemini, or Deepgram if the school chose it, with Deepgram's model-improvement program turned off) only to be turned into text, then discarded. Bookwyrm keeps the word-for-word transcript, never the audio.
 - Ratings and grades: one level per learning outcome with quoted evidence, the teacher's changes, and the approved grade.
 - Integrity signals: blocked pastes, tab switches, and very fast long answers. Shown to the teacher for context; they never change a grade.
 - Safety alerts: a message that suggests a student may be at risk is sent to their teacher right away.

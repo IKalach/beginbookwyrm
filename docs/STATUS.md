@@ -2,6 +2,12 @@
 
 Last updated December 6, 2026.
 
+## Connecting the real AI and voice (December 6)
+
+- **Voice transcription service.** `engine/transcribe.py` picks the service from `api/.env` only. The default is Gemini Flash-Lite (`GEMINI_TRANSCRIBE_MODEL`), the cheapest option, needing no second account. Deepgram nova-3 is used if `DEEPGRAM_API_KEY` is set, with filler words kept, `[pause]` rebuilt from word timings, and `mip_opt_out=true`. Tests stub both.
+- **Key check.** `python scripts/check_ai.py` sends one sample turn to the AI model and one second of silence to the transcriber, and lists the Gemini models the key can use when a model name is wrong. It never prints a key.
+- **Still to do by a person:** put the keys in `api/.env`, run the check, then do one real review by voice and confirm the transcript keeps "um" and pauses.
+
 ## New on this branch (December 6): easier assignment building
 
 - **Reading from anywhere.** The builder has three sources: paste text, upload a file (PDF, Word .docx or .txt), or the free library. Pasted text now goes as JSON to `POST /classes/{id}/assignments/text`, because form fields over 1 MB were rejected, so a pasted book used to fail.
@@ -33,7 +39,7 @@ Last updated December 6, 2026.
   - Grader calibration with weighted kappa.
   - Survey.
   - Privacy summary and deletion requests.
-- **Tests:** `pytest -q` runs 51 tests against the offline mock model, all passing: every Part 3 test case ST-01 to ST-34 plus ST-35, the think-aloud tests and the authoring tests. Steps that need a person are listed in `docs/VERIFICATION.md`.
+- **Tests:** `pytest -q` runs 56 tests against the offline mock model, all passing: every Part 3 test case ST-01 to ST-34 plus ST-35, the think-aloud tests and the authoring tests. Steps that need a person are listed in `docs/VERIFICATION.md`.
 - **Frontend** (Next.js): every teacher and student screen is wired to the real API.
   - Sign-in.
   - Teacher overview, classes, class page (assignments, roster with accommodations, gradebook, settings), the five-step assignment builder, assignment page (submissions, heat map, calibration, survey), grading review, safety alerts and audit trail.
