@@ -1,0 +1,75 @@
+/* The owner gate: Offshoot's gate frame (a variant of the portfolio's admin sign-in).
+   Inside .gate the tokens are the portfolio's dark theme, so the frame's rules apply unchanged.
+   Bookwyrm's own tokens start again outside it. The one departure: the wave is Bookwyrm's red. */
+.gate {
+  --bookwyrm-red:#e4555c;
+  --color-ground:#000000;--color-ink:#ffffff;--color-muted:#a6a6a6;--color-line:#2e2e2e;--color-surface:#141414;
+  --radius-sm:8px;--radius-lg:20px;--radius-full:999px;
+  --spacing-1:4px;--spacing-2:8px;--spacing-3:12px;--spacing-4:16px;--spacing-6:24px;--spacing-8:32px;--spacing-12:48px;--spacing-16:64px;--spacing-20:80px;--spacing-32:128px;
+  --container-page:1120px;
+  --font-sans:"Geist Variable","Geist",system-ui,sans-serif;--font-mono:"Geist Mono Variable","Geist Mono",ui-monospace,monospace;
+  --font-weight-regular:400;--font-weight-medium:500;
+  --text-caption:12px;--text-small:14px;--text-body:17px;--text-lead:22px;--text-title:28px;--text-display-compact:50px;--text-display:104px;
+  --leading-display:0.96;--leading-snug:1.25;--leading-body:1.55;--tracking-display:-0.045em;--tracking-heading:-0.03em;
+  background:var(--color-ground);color:var(--color-ink);font-family:var(--font-sans);font-size:var(--text-body);font-weight:var(--font-weight-regular);line-height:var(--leading-body);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+}
+.gt-stage {position:relative;isolation:isolate;display:flex;flex-direction:column;min-height:100vh;overflow:hidden}
+.gt-wave {position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;color:var(--bookwyrm-red);opacity:1;-webkit-mask-image:linear-gradient(90deg,transparent 36%,#000 66%);mask-image:linear-gradient(90deg,transparent 36%,#000 66%)}
+.gt-wrap {width:100%;max-width:calc(var(--container-page) + var(--spacing-20) * 2);margin:0 auto;padding:0 var(--spacing-20)}
+.gt-top {display:flex;align-items:center;justify-content:space-between;gap:var(--spacing-4);height:88px}
+.gt-mark {font-size:var(--text-lead);font-weight:var(--font-weight-medium);letter-spacing:var(--tracking-heading);line-height:1;color:var(--color-ink)}
+.gt-tl {display:inline-flex;padding-bottom:3px;font-size:var(--text-body);line-height:1.2;color:var(--color-muted)}
+.gt-main {flex:1;display:flex;align-items:center}
+.gt-gate {display:grid;align-items:center;grid-template-columns:minmax(0,1fr) 440px;column-gap:var(--spacing-20);row-gap:0;padding:var(--spacing-8) 0 var(--spacing-12)}
+.gt-intro {grid-column:1;grid-row:1;align-self:end}
+.gt-can {grid-column:1;grid-row:2;align-self:start;margin-top:var(--spacing-12);max-width:520px}
+.gt-panel {grid-column:2;grid-row:1 / span 2;padding:var(--spacing-8);background:var(--color-ground);border:1px solid var(--color-line);border-radius:var(--radius-lg)}
+.gt-display {font-size:var(--text-display);font-weight:var(--font-weight-medium);line-height:var(--leading-display);letter-spacing:var(--tracking-display);text-wrap:balance}
+.gt-lead {max-width:520px;margin-top:var(--spacing-8);font-size:var(--text-lead);line-height:var(--leading-snug);color:var(--color-muted);text-wrap:pretty}
+.gt-small {font-size:var(--text-small);color:var(--color-muted)}
+.gt-title {margin-top:var(--spacing-1);font-size:var(--text-title);font-weight:var(--font-weight-medium);line-height:var(--leading-snug);letter-spacing:var(--tracking-heading)}
+.gt-ways {display:flex;flex-direction:column;gap:var(--spacing-3);margin-top:var(--spacing-6)}
+.gt-form {display:flex;flex-direction:column;gap:var(--spacing-3)}
+.gt-steps {margin:var(--spacing-8) 0 0;padding:0;list-style:none}
+.gt-note {padding-top:var(--spacing-4);border-top:1px solid var(--color-line);font-size:var(--text-small);color:var(--color-muted)}
+.gt-note[data-tone="alert"] {color:var(--color-ink)}
+.gt-foot {padding-bottom:var(--spacing-8);font-size:var(--text-small)}
+.gt-stamp {position:absolute;right:var(--spacing-3);bottom:var(--spacing-3);font-family:var(--font-mono);font-size:var(--text-lead);font-weight:var(--font-weight-medium);letter-spacing:.04em;line-height:1;white-space:nowrap}
+/* Doop component "Fact": a label and its value on a hairline. */
+.gt-fact {display:grid;grid-template-columns:128px minmax(0,1fr);column-gap:var(--spacing-4);align-items:baseline;padding:var(--spacing-4) 0;border-top:1px solid var(--color-line);font-size:var(--text-body);line-height:var(--leading-body)}
+.gt-fact-k {color:var(--color-muted)}
+.gt-fact-v {color:var(--color-ink)}
+/* Doop component "Field": a labelled form field with a hint. */
+.fd {display:flex;flex-direction:column;gap:var(--spacing-2);font-family:var(--font-sans);font-size:var(--text-small);line-height:var(--leading-snug)}
+.fd-label {color:var(--color-muted)}
+.fd-box {display:flex;align-items:center;justify-content:space-between;gap:var(--spacing-2);min-height:44px;padding:0 var(--spacing-3);border:1px solid var(--color-line);border-radius:var(--radius-sm);background:var(--color-ground);color:var(--color-ink);transition:border-color .15s ease}
+.fd:hover .fd-box {border-color:var(--color-muted)}
+.fd:focus-within .fd-box {border-color:var(--color-ink)}
+.fd-box:has(.fd-value:focus-visible) {outline:2px solid var(--color-ink);outline-offset:2px}
+.fd-value {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fd-hint {font-size:var(--text-caption);color:var(--color-muted)}
+input.fd-value {flex:1;align-self:stretch;margin:0;padding:0;border:0;outline:0;border-radius:0;background:transparent;font:inherit;font-size:var(--text-body);color:inherit;appearance:none;-webkit-appearance:none}
+@media (max-width:720px) {
+.gt-wrap {padding:0 var(--spacing-6)}
+.gt-wave {-webkit-mask-image:none;mask-image:none}
+.gt-top {height:72px}
+.gt-gate {grid-template-columns:minmax(0,1fr);row-gap:var(--spacing-12);padding:calc(var(--spacing-32) + var(--spacing-12)) 0 var(--spacing-16)}
+.gt-foot {padding-top:var(--spacing-20)}
+.gt-intro {grid-row:1}
+.gt-panel {grid-column:1;grid-row:2;padding:var(--spacing-6)}
+.gt-can {grid-row:3;margin-top:0}
+.gt-display {font-size:var(--text-display-compact)}
+.gt-lead {font-size:var(--text-body);margin-top:var(--spacing-6)}
+.gt-stamp {font-size:var(--text-body)}
+}
+/* The mark is Bookwyrm's own icon and serif wordmark. */
+.gt-logo {display:inline-flex;align-items:center;gap:var(--spacing-3)}
+.gt-word {font-family:"Fraunces Variable",Georgia,serif;font-weight:600;font-size:22px;line-height:1;color:var(--color-ink)}
+:where(.gate) :where(h1,h2,p,ol) {margin:0}
+a.gt-tl:hover {color:var(--color-ink);text-decoration:underline;text-underline-offset:5px}
+a.gt-tl:focus-visible {outline:2px solid var(--color-ink);outline-offset:4px;border-radius:4px}
+/* On a window wider than the page, the copyright sits in the corner, opposite the stamp.
+   Narrower than that it returns to its place under the page. */
+@media (min-width:1500px) {
+.gt-foot {position:absolute;left:var(--spacing-3);bottom:var(--spacing-3);padding:0;line-height:1}
+}

@@ -127,3 +127,18 @@ api/app/
 web/app/                sign-in, teacher studio, student reading room, privacy page
 web/components/         shell (sidebar, command palette), UI kit (cards, tables, progress rings, modals, toasts)
 ```
+
+## Deploying the owner-only copy to Vercel
+
+`vercel.json` deploys `api/` (FastAPI) and `web/` (Next.js) as two services in one Vercel project: `/api/*` goes to FastAPI, everything else to Next.js. On Vercel the owner gate is always on: every page goes to `/gate` and every `/api` call returns 401 until the owner signs in, so nobody else can spend the AI key. Locally the gate is off unless `OWNER_GATE=on`.
+
+Environment variables (Project settings, Environment Variables):
+
+| Name | Value |
+| --- | --- |
+| `SESSION_SECRET` | 32+ random characters (`python -c "import secrets; print(secrets.token_hex(32))"`) |
+| `GATE_PASSWORD` | the owner password, 12+ characters |
+| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `OWNER_GITHUB_LOGIN` | optional GitHub sign-in; the OAuth app's callback is `https://<site>/owner/github/callback` |
+| `DATABASE_URL` | Postgres (Neon via Vercel Storage sets it). Without it each instance keeps a short-lived SQLite copy in `/tmp` |
+| `JWT_SECRET` | another long random string |
+| `AI_PROVIDER`, `GEMINI_API_KEY` | `gemini` and the key; leave `AI_PROVIDER` unset for the offline mock |

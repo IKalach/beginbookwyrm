@@ -1,0 +1,13 @@
+/* Doop component "AuthStep", as on the portfolio's admin sign-in. Values unchanged. */
+@keyframes aus-pulse {0%,100% {opacity:1} 50% {opacity:.35}}
+.aus {display:grid;grid-template-columns:8px 24px minmax(0,1fr);column-gap:var(--spacing-3);align-items:baseline;padding:var(--spacing-3) 0;border-top:1px solid var(--color-line);font-family:var(--font-sans);font-size:var(--text-small);line-height:var(--leading-body);color:var(--color-muted)}
+.aus-dot {align-self:start;width:8px;height:8px;margin-top:9px;border:1px solid var(--color-muted);background:transparent}
+.aus-num {font-variant-numeric:tabular-nums}
+.aus-body {display:flex;flex-direction:column}
+.aus-label {font-size:var(--text-body);font-weight:var(--font-weight-medium);color:var(--color-muted)}
+.aus[data-state="active"] .aus-dot {border-color:var(--color-ink);background:var(--color-ink);animation:aus-pulse 1.6s ease-in-out infinite}
+.aus[data-state="active"] .aus-label {color:var(--color-ink)}
+.aus[data-state="done"] .aus-dot {background:var(--color-muted)}
+.aus[data-state="done"] .aus-label {color:var(--color-ink)}
+.vh {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media (prefers-reduced-motion:reduce) {.aus[data-state="active"] .aus-dot {animation:none}}
