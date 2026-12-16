@@ -21,5 +21,7 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
+  // Vercel Services can't run Edge Functions, so the gate runs on the Node.js runtime.
+  runtime: "nodejs",
   matcher: ["/((?!_next/static|_next/image|favicon\\.ico|.*\\.(?:svg|png|ico|webmanifest|woff2?)$).*)"],
 };
