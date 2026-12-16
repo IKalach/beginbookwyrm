@@ -1,0 +1,9 @@
+/* Doop component "ProviderButton", as on the portfolio's admin sign-in. Values unchanged. */
+.pvb {display:flex;align-items:center;justify-content:center;gap:var(--spacing-3);width:100%;height:52px;padding:0 26px;border-radius:var(--radius-full);border:1px solid var(--color-ink);background:var(--color-ink);color:var(--color-ground);font-family:var(--font-sans);font-size:var(--text-body);font-weight:var(--font-weight-medium);line-height:1;text-decoration:none;white-space:nowrap;transition:background-color .15s ease,color .15s ease,border-color .15s ease}
+.pvb:hover {background:var(--color-ground);color:var(--color-ink);text-decoration:none}
+.pvb[data-tone="ghost"] {background:var(--color-ground);color:var(--color-ink);border-color:var(--color-line)}
+.pvb[data-tone="ghost"]:hover {border-color:var(--color-ink)}
+.pvb-icon {display:block;flex:none;width:20px;height:20px}
+.pvb:focus-visible {outline:2px solid var(--color-ink);outline-offset:3px}
+button.pvb {cursor:pointer}
+button.pvb:disabled {opacity:.45;cursor:default;pointer-events:none}

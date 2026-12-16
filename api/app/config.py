@@ -1,3 +1,4 @@
+import os
 from functools import lru_cache
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -46,4 +47,9 @@ class Settings(BaseSettings):
 
 @lru_cache
 def get_settings() -> Settings:
-    return Settings()
+    s = Settings()
+    if os.environ.get("VERCEL") == "1" and s.database_url.startswith("sqlite:///./"):
+        # Vercel's disk is read-only except /tmp. Without DATABASE_URL (Neon) the demo still runs,
+        # but each instance keeps its own short-lived copy.
+        s.database_url = "sqlite:////tmp/bookwyrm.db"
+    return s
